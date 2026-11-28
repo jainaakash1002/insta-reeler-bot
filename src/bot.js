@@ -236,13 +236,13 @@ async function startLoader(ctx, label, { replyTo, action = 'upload_video' } = {}
       stop();
       await ctx.api.deleteMessage(chatId, message.message_id).catch(() => {});
     },
-    /** Replaces the loader with `errorText`, or sends it as a new message if that fails. */
-    async fail(errorText) {
+    /** Replaces the loader with `errorText` (with ✖️, or `keyboard`), or sends it anew if that fails. */
+    async fail(errorText, keyboard = closeKeyboard) {
       stop();
-      await ctx.api.editMessageText(chatId, message.message_id, errorText, { reply_markup: closeKeyboard }).catch(async (editErr) => {
+      await ctx.api.editMessageText(chatId, message.message_id, errorText, { reply_markup: keyboard }).catch(async (editErr) => {
         console.error(`couldn't edit the status message:`, editErr?.description ?? editErr);
         await ctx.api
-          .sendMessage(chatId, errorText, topic)
+          .sendMessage(chatId, errorText, { ...topic, reply_markup: keyboard })
           .catch((sendErr) => console.error('Could not send the error either:', sendErr?.description ?? sendErr));
       });
     },
@@ -1463,6 +1463,16 @@ bot.on('message:text', (ctx) => {
   sendMedia(ctx, link).catch((err) => console.error(`[${link.key ?? link.share}] sendMedia failed:`, err));
 });
 
+/** The first link in a message, as the user wrote it (≤ 256 characters, copy_text's limit). */
+function linkOfMessage(message) {
+  const text = message?.text ?? '';
+  for (const entity of message?.entities ?? []) {
+    const url = entity.type === 'url' ? text.slice(entity.offset, entity.offset + entity.length) : entity.type === 'text_link' ? entity.url : null;
+    if (url && url.length <= 256) return url;
+  }
+  return null;
+}
+
 async function sendMedia(ctx, link) {
   let key = link.key;
   const loader = await startLoader(ctx, key ? `Downloading from ${siteName(key)}…` : 'Opening the link…', {
@@ -1495,7 +1505,17 @@ async function sendMedia(ctx, link) {
     console.error(`[${key ?? link.share}]`, err?.stderr || err);
     // The loader becomes the error (or the error is sent anew), so it never spins with no answer.
     const message = describeError(err, key);
-    await loader.fail(`❌ ${message}`);
+    // The error keeps the link: "📋 Copy link" puts it on the clipboard (to open it elsewhere),
+    // so the user's own link message can go. ✖️ deletes the error.
+    const url = linkOfMessage(ctx.message);
+    if (url) {
+      await loader.fail(`❌ ${message}`, {
+        inline_keyboard: [[{ text: '📋 Copy link', copy_text: { text: url } }, { text: '✖️', callback_data: CLOSE_DATA }]],
+      });
+      await ctx.deleteMessage().catch(() => {});
+    } else {
+      await loader.fail(`❌ ${message}`);
+    }
     const site = key ? siteName(key) : ({ facebook: 'Facebook', reddit: 'Reddit', snapchat: 'Snapchat', x: 'X', threads: 'Threads' })[link.site] ?? 'Instagram';
     await alertFailure(ctx, site, key ?? link.share, err, message);
   }

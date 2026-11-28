@@ -1,10 +1,10 @@
 # Graph Report - src + yt-dlp-plugins
 
 ## Corpus Check
-- Corpus: 11 files · ~26,512 words. AST-free extraction, no token cost.
+- Corpus: 11 files · ~26,655 words. AST-free extraction, no token cost.
 
 ## Summary
-- 394 nodes · 1124 edges · 26 communities detected
+- 395 nodes · 1127 edges · 26 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 0 edges (avg confidence: 0)
 - Token cost: 0 input · 0 output
 
@@ -40,8 +40,8 @@
 1. `bot` - 29 edges  (src/bot.js:L76)
 2. `parseFacebookLink()` - 21 edges  (src/facebook.js:L270)
 3. `describeError()` - 19 edges  (src/bot.js:L421)
-4. `sendMedia()` - 17 edges  (src/bot.js:L1466)
-5. `deliver()` - 16 edges  (src/bot.js:L1508)
+4. `sendMedia()` - 19 edges  (src/bot.js:L1476)
+5. `deliver()` - 16 edges  (src/bot.js:L1528)
 6. `bot.on('message:text')` - 15 edges  (src/bot.js:L1427)
 7. `makePdf()` - 15 edges  (src/bot.js:L1142)
 8. `sendFrames()` - 14 edges  (src/bot.js:L835)
@@ -51,7 +51,7 @@
 12. `parseRedditLink()` - 13 edges  (src/reddit.js:L252)
 
 ## Hub Files (most connected modules)
-1. `src/bot.js` - 1074 edges
+1. `src/bot.js` - 1080 edges
 2. `src/facebook.js` - 172 edges
 3. `src/frames.js` - 172 edges
 4. `src/instagram.js` - 164 edges
@@ -76,14 +76,14 @@
 - `bot.command('stats')` (L1320) -> `bandwidthLines()`, `cacheSize()`, `deleteCommand()`, `escapeHtml()`, `formatMb()`, `isOwner()`, `resourceLines()`
 - `bot.on(['message:photo', 'message:video'])` (L1358) -> `resendMedia()`, `takeForPdf()`, `topicOf()`
 - `bot.on('message:text')` (L1427) -> `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseFacebookLink()`, `parseInstagramLink()`, `parseRedditLink()`, `parseSnapchatLink()`, `parseThreadsLink()`, `parseXLink()`, `replyUnsupportedSite()`, `sendMedia()`
-- `bot.on('inline_query')` (L1644) -> `getFileIds()`, `inlineNote()`, `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseLink()`, `prepareInline()`, `siteName()`
-- `bot.on('chosen_inline_result')` (L1695) -> `requestFor()`, `sendInline()`
-- `bot.callbackQuery(SCREENSHOT_DATA)` (L1756) -> `isReddit()`, `mayScreenshot()`, `mayUseReddit`, `requestFor()`, `sendScreenshots()`
-- `bot.callbackQuery(DISMISS_DATA)` (L1771) -> `mayScreenshot()`
-- `bot.callbackQuery(new)` (L1779) -> `applyButtonCleanup()`, `mayScreenshot()`, `planButtonCleanup()`
-- `bot.callbackQuery(CLOSE_DATA)` (L1787) -> (inline)
-- `bot.on('callback_query:data')` (L1793) -> (inline)
-- `bot.catch()` (L1839) -> (inline)
+- `bot.on('inline_query')` (L1664) -> `getFileIds()`, `inlineNote()`, `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseLink()`, `prepareInline()`, `siteName()`
+- `bot.on('chosen_inline_result')` (L1715) -> `requestFor()`, `sendInline()`
+- `bot.callbackQuery(SCREENSHOT_DATA)` (L1776) -> `isReddit()`, `mayScreenshot()`, `mayUseReddit`, `requestFor()`, `sendScreenshots()`
+- `bot.callbackQuery(DISMISS_DATA)` (L1791) -> `mayScreenshot()`
+- `bot.callbackQuery(new)` (L1799) -> `applyButtonCleanup()`, `mayScreenshot()`, `planButtonCleanup()`
+- `bot.callbackQuery(CLOSE_DATA)` (L1807) -> (inline)
+- `bot.on('callback_query:data')` (L1813) -> (inline)
+- `bot.catch()` (L1859) -> (inline)
 
 ## External Dependencies (most imported)
 - `node:fs` - 6 import sites
@@ -173,8 +173,8 @@ Cohesion: 0.5
 Nodes (4): bot.on(['message:photo', 'message:video']), resendMedia(), COLLECT_MS, pendingMedia
 
 ### Community 12 - "Links to Downloads (Request Flow)"
-Cohesion: 0.22
-Nodes (9): sendMedia(), deliver(), bot.on('message:text'), alertFailure(), archiveCopy(), replyUnsupportedSite(), ALERT_EVERY_MS, EXPECTED_FAILURES (+1 more)
+Cohesion: 0.2
+Nodes (10): sendMedia(), deliver(), bot.on('message:text'), alertFailure(), archiveCopy(), replyUnsupportedSite(), ALERT_EVERY_MS, EXPECTED_FAILURES (+2 more)
 
 ### Community 13 - "bot.js: inline mode"
 Cohesion: 0.22

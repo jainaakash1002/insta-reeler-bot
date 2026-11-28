@@ -182,7 +182,7 @@ Videos in stories and highlights (`needsLogin(key)`) get two buttons: **1 screen
 
 **Cleaning up command messages.** After `/start`, `/help`, `/chatid`, `/stats`, `/clip`, `/frame`, `/file`, `/sticker` or `/pdf` succeeds, `deleteCommand` deletes the user's command message (only when it is a text message, not a photo captioned with the command). On an error it stays.
 
-**Cleaning up the user's link.** `deliver` returns `complete: true` when every item was sent. `sendMedia` then deletes the user's link message (bots may delete incoming messages in private chats; in groups this needs admin rights and fails silently). After an error, a partial download or a skipped oversize item, the link message stays.
+**Cleaning up the user's link.** `deliver` returns `complete: true` when every item was sent. `sendMedia` then deletes the user's link message (bots may delete incoming messages in private chats; in groups this needs admin rights and fails silently). After a partial download or a skipped oversize item, the link message stays. After an error, the error message gets **📋 Copy link** (a `copy_text` button with the link as the user wrote it, `linkOfMessage`, ≤ 256 characters) and **✖️**, and the user's link message is deleted; without a usable link, the error just gets ✖️ and the link message stays.
 
 **Handlers are fire-and-forget on purpose.** `sendMedia` and `sendScreenshots` are started without `await`, so grammY's sequential update processing isn't blocked by a long download. Each one catches its own errors and reports them in the chat through `describeError(err, key)`.
 
