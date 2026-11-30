@@ -22,5 +22,8 @@
   "src/threads.js#threads.js": "Threads",
   "src/x.js#x.js": "X (Twitter)",
   "yt-dlp-plugins/instagram-photos/yt_dlp_plugins/extractor/instagram_photos.py#instagram_photos.py": "yt-dlp Instagram Plugin",
-  "src/bot.js#/stats": "/stats (Bandwidth & Activity)"
+  "src/bot.js#/stats": "/stats (Bandwidth & Activity)",
+  "src/bot.js#⭐ saved posts": "⭐ Saved Posts (/save, /saved)",
+  "src/bot.js#inline mode": "Inline Mode",
+  "src/fileIds.js#fileIds.js": "file_id Cache & Saved Store (Upstash)"
 }
