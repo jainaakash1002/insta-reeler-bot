@@ -32,9 +32,7 @@ Reply to a photo, video or album the bot sent with **`/file`** to get the origin
 
 **Photos → PDF:** reply to a photo or an album with **`/pdf`** (or `/pdf Notes` to name it `Notes.pdf`), or send an album with `/pdf` as its caption. You get one PDF with an A4 page per photo. Works on albums you sent the bot and on downloaded posts; a downloaded post's PDF is named after its account (e.g. `natgeo.pdf`) unless you give a name. Open to everyone who may use the bot.
 
-**⭐ Saved posts:** tap **⭐ Save** under a photo or video the bot sent (for an album, reply `/save` to any item). `/saved` lists them: 📥 sends one again, 🗑 removes it.
-
-**Faster repeats (file_id cache):** a post the bot already sent comes back instantly, with no download and no bandwidth, because Telegram reuses its own copy. With an [Upstash](https://upstash.com) Redis database (free plan), the cache and saved posts survive restarts: create a database, then set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from its REST API section) in the host's environment. Without them, both live in memory. `FILE_CACHE=off` turns the cache off; `FILE_CACHE_TTL_HOURS` (default 72) sets how long entries live.
+**Faster repeats (file_id cache):** a post the bot already sent comes back instantly, with no download and no bandwidth, because Telegram reuses its own copy. With an [Upstash](https://upstash.com) Redis database (free plan), the cache survives restarts: create a database, then set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from its REST API section) in the host's environment. Without them, it lives in memory. `FILE_CACHE=off` turns the cache off; `FILE_CACHE_TTL_HOURS` (default 72) sets how long entries live.
 
 **Inline mode:** in any chat, type `@Aj_reeler_bot <link>` and tap the result. A “⏳ Downloading…” message is sent and turns into the video or photo a few seconds later (for a post with several items, the first one). Links the bot sent recently show up at once. Turn it on once in @BotFather: `/setinline` (any placeholder text, e.g. “Paste a link”) and `/setinlinefeedback` → 100%.
 

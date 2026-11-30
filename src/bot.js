@@ -14,7 +14,7 @@ import { parseThreadsLink, resolveThreadsShareLink } from './threads.js';
 import { parseXLink, resolveXShareLink } from './x.js';
 import { cutClip, dropRepeats, ensureH264, extractFrames, ffmpegMode, grabFrameAt, makeSticker, toJpeg, videoDuration } from './frames.js';
 import {
-  addSaved, cacheStats, countLookup, dropFileIds, fileIdOf, getFileIds, initFileIds, isComplete, listSaved, removeSaved, SAVED_MAX, savedStoreName, setFileIds,
+  cacheStats, countLookup, dropFileIds, fileIdOf, getFileIds, initFileIds, isComplete, setFileIds,
 } from './fileIds.js';
 import { buildPdf, embeddable, jpegInfo } from './pdf.js';
 import { downloadMedia, hasLogin, needsLogin, parseInstagramLink, requestFor, resolveShareLink } from './instagram.js';
@@ -326,8 +326,6 @@ const videoOptions = (item) => ({
  */
 const SCREENSHOT_DATA = /^s([s1]):(\d+):([\w.-]+)$/;
 const DISMISS_DATA = 'sx';
-const SAVE_DATA = 'sv'; // "sv:<key>": ⭐ Save
-const isSaveButton = (button) => button.callback_data?.startsWith(`${SAVE_DATA}:`);
 
 /** Two screenshot buttons (1 / all) per video, numbered from 1 as `n`; undefined if none fit. */
 function screenshotKeyboard(key, videos) {
@@ -368,10 +366,8 @@ function planButtonCleanup(message, n, key, deleteWhole) { // key null: any key 
     return match && Number(match[2]) === n && (key === null || match[3] === key);
   };
   let kept = rows.map((row) => row.filter((button) => !isThisVideo(button))).filter((row) => row.length);
-  // Only "Cancel" (and ⭐) left: no screenshots to offer any more, so Cancel goes; ⭐ stays.
-  if (kept.every((row) => row.every((button) => button.callback_data === DISMISS_DATA || isSaveButton(button)))) {
-    kept = kept.map((row) => row.filter(isSaveButton)).filter((row) => row.length);
-  }
+  // Only "Cancel" left: no screenshots to offer any more, so it goes too.
+  if (kept.every((row) => row.every((button) => button.callback_data === DISMISS_DATA))) kept = [];
   // A text message that was only there for buttons goes once it has none; a video stays.
   return { kept, deleteMessage: kept.length === 0 && message.text !== undefined };
 }
@@ -590,7 +586,6 @@ function helpText(userId) {
       ? [`• “📸 Get ${SCREENSHOT_COUNT} screenshots” button under every video`, '• ✂️ Reply to a video with /clip 0:05-0:15 (or /c) to get just that part']
       : []),
     '• Send or forward me a photo or video: it comes back without caption or “Forwarded from”',
-    '• ⭐ Tap “⭐ Save” under a photo or video (or reply /save to an album item); /saved lists them',
     '• 🖼 Reply to a video with /frame (or /f) for screenshots across it, or /frame 0:12 for the picture at that exact moment (several times work too; add “file” for full quality)',
     '• 📎 Reply to a photo, video or album I sent with /file to get the originals as files (full quality)',
     '• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption',
@@ -1360,103 +1355,6 @@ bot.command('stats', async (ctx) => {
   await deleteCommand(ctx);
 });
 
-// ---------- ⭐ saved posts ----------
-// "⭐ Save" under a downloaded photo/video (sv:<key>), or /save as a reply to any item the bot
-// sent, adds the post to the user's list (src/fileIds.js: Upstash when set up, else memory, lost
-// on restart). /saved lists them, newest first: 📥 sends a post again (by file_id when cached,
-// so usually instant and free), 🗑 removes it. Only post keys and a label are stored.
-const SAVED_SHOWN = 30; // rows in /saved (2 buttons each; a keyboard holds 100)
-const SAVED_GET = /^sg:([\w.-]+)$/;
-const SAVED_DELETE = /^sd:([\w.-]+)$/;
-
-async function saveLabel(key) {
-  const owner = await ownerOfPost(key);
-  return `${siteName(key)} · ${owner ? (/^[\w.]+$/.test(owner) ? `@${owner}` : owner) : key}`.slice(0, 50);
-}
-
-/** Saves `key` for the user; returns the text to show them. */
-async function savePost(userId, key) {
-  if (!requestFor(key) || needsLogin(key)) return 'Stories can’t be saved.';
-  if (isReddit(key) && !mayUseReddit(userId)) return REDDIT_OWNER_ONLY;
-  try {
-    const added = await addSaved(userId, key, await saveLabel(key));
-    return added ? '⭐ Saved. Send /saved to see your list.' : `Your list is full (${SAVED_MAX}). Remove some in /saved.`;
-  } catch (err) {
-    console.error('[saved] save failed:', err?.message ?? err);
-    return 'Couldn’t save it right now. Try again in a bit.';
-  }
-}
-
-bot.callbackQuery(new RegExp(`^${SAVE_DATA}:([\\w.-]+)$`), async (ctx) => {
-  const text = await savePost(ctx.from.id, ctx.match[1]);
-  await ctx.answerCallbackQuery({ text }).catch(() => {});
-});
-
-bot.command('save', async (ctx) => {
-  const target = ctx.msg.reply_to_message;
-  const key = target?.from?.id === ctx.me.id ? postOfMessage(target) : null;
-  if (!key) {
-    return ctx.reply('Reply with /save to a photo or video I downloaded (any item of an album works).', {
-      reply_parameters: { message_id: ctx.msg.message_id },
-    });
-  }
-  const text = await savePost(ctx.from.id, key);
-  await ctx.reply(text, { reply_parameters: { message_id: target.message_id, allow_sending_without_reply: true } });
-  await deleteCommand(ctx);
-});
-
-/** The /saved message: text and keyboard for the user's list. */
-async function savedView(userId) {
-  const saved = await listSaved(userId);
-  if (!saved.length) {
-    return { text: 'Nothing saved yet. Tap ⭐ Save under a photo or video I sent, or reply /save to it.', reply_markup: closeKeyboard };
-  }
-  const shown = saved.slice(0, SAVED_SHOWN);
-  const keyboard = new InlineKeyboard();
-  shown.forEach(({ key, label }, i) => {
-    if (i > 0) keyboard.row();
-    keyboard.text(`📥 ${i + 1}. ${label}`, `sg:${key}`).text('🗑', `sd:${key}`);
-  });
-  keyboard.row().text('✖️', CLOSE_DATA);
-  const lines = [
-    `⭐ <b>Saved</b> (${saved.length}${saved.length > shown.length ? `, newest ${shown.length} shown` : ''})`,
-    '📥 sends it again · 🗑 removes it',
-  ];
-  if (savedStoreName() === 'memory') lines.push('<i>Saved posts are kept in memory for now and are lost when the bot restarts.</i>');
-  return { text: lines.join('\n'), reply_markup: keyboard, parse_mode: 'HTML' };
-}
-
-bot.command('saved', async (ctx) => {
-  try {
-    const { text, ...options } = await savedView(ctx.from.id);
-    await ctx.reply(text, options);
-    await deleteCommand(ctx);
-  } catch (err) {
-    console.error('[saved] list failed:', err?.message ?? err);
-    await ctx.reply('Couldn’t load your saved posts right now. Try again in a bit.');
-  }
-});
-
-bot.callbackQuery(SAVED_GET, async (ctx) => {
-  const key = ctx.match[1];
-  if (!requestFor(key)) return ctx.answerCallbackQuery({ text: 'That post can’t be sent any more.' }).catch(() => {});
-  if (isReddit(key) && !mayUseReddit(ctx.from.id)) return ctx.answerCallbackQuery({ text: REDDIT_OWNER_ONLY }).catch(() => {});
-  await ctx.answerCallbackQuery({ text: '📥 Sending…' }).catch(() => {});
-  sendMedia(ctx, { key }).catch((err) => console.error(`[${key}] saved send failed:`, err));
-});
-
-bot.callbackQuery(SAVED_DELETE, async (ctx) => {
-  try {
-    await removeSaved(ctx.from.id, ctx.match[1]);
-    await ctx.answerCallbackQuery({ text: '🗑 Removed' }).catch(() => {});
-    const { text, ...options } = await savedView(ctx.from.id);
-    await ctx.editMessageText(text, options).catch(() => {});
-  } catch (err) {
-    console.error('[saved] remove failed:', err?.message ?? err);
-    await ctx.answerCallbackQuery({ text: 'Couldn’t remove it right now.' }).catch(() => {});
-  }
-});
-
 // ---------- re-sending media ----------
 
 // Photos and videos sent or forwarded to the bot come back without captions or "Forwarded
@@ -1678,15 +1576,7 @@ async function deliver(ctx, key, media) {
   // No buttons for people who may not take screenshots (see SCREENSHOT_USERS)
   const keyboard = mayScreenshot(ctx.from?.id) ? screenshotKeyboard(key, videos) : undefined;
   const single = items.length === 1;
-  // ⭐ Save: on a single photo/video, and on the follow-up message of an album when there is one
-  // (albums can't carry buttons; /save as a reply works on any item).
-  let withSave = keyboard;
-  if ((single || keyboard) && Buffer.byteLength(`${SAVE_DATA}:${key}`) <= CALLBACK_DATA_LIMIT) {
-    withSave = keyboard ?? new InlineKeyboard();
-    if (keyboard) withSave.row();
-    withSave.text('⭐ Save', `${SAVE_DATA}:${key}`);
-  }
-  const buttons = withSave ? { reply_markup: withSave } : {};
+  const buttons = keyboard ? { reply_markup: keyboard } : {};
   const caption = buildCaption(media, key);
   const complete = tooBig.length === 0 && !media.partial && !media.hidden;
   const owner = media.username ?? media.author;
@@ -1949,10 +1839,7 @@ bot.callbackQuery(DISMISS_DATA, async (ctx) => {
   if (!mayScreenshot(ctx.from?.id)) return ctx.answerCallbackQuery({ text: SCREENSHOTS_OWNER_ONLY }).catch(() => {});
   await ctx.answerCallbackQuery().catch(() => {});
   if (ctx.callbackQuery.message?.text !== undefined) return ctx.deleteMessage().catch(() => {});
-  // A photo or video keeps only its ⭐ Save.
-  const rows = ctx.callbackQuery.message?.reply_markup?.inline_keyboard ?? [];
-  const kept = rows.map((row) => row.filter(isSaveButton)).filter((row) => row.length);
-  await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: kept } }).catch(() => {});
+  await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: [] } }).catch(() => {});
 });
 
 // A row's "✖️": removes that video's buttons only; the message goes once no buttons are left.
@@ -2034,8 +1921,6 @@ try {
     { command: 'file', description: 'Reply to a photo/video/album I sent: the originals as files' },
     { command: 'sticker', description: 'Reply to a photo: turns it into a sticker' },
     { command: 'pdf', description: 'Reply to a photo or album: one PDF of its photos' },
-    { command: 'saved', description: 'Your ⭐ saved posts' },
-    { command: 'save', description: 'Reply to a photo or video I sent: save it' },
     { command: 'stats', description: 'Bandwidth used this month and bot activity — owner only' },
     { command: 'chatid', description: 'Show this chat’s (and topic’s) ID — owner only' },
   ]);
