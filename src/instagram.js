@@ -387,8 +387,11 @@ async function runYtdlp(key, request, dir /* COOKIES PAUSED: , withLogin */) {
         '--no-progress',
         '--no-warnings',
         '--plugin-dirs', PLUGIN_DIR,
-        // videos: best mp4 (merging separate video and audio); photos: the plugin's "photo" format
-        '-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b/photo',
+        // Videos: Instagram's progressive MP4 first (H.264 + AAC in one file, usually 720p). Its
+        // DASH streams are higher resolution but VP9 video + separate audio, which Telegram's apps
+        // (iOS especially) play badly or silently. Then H.264 DASH, then anything (loadOrDownload
+        // converts non-H.264 video). Photos: the plugin's "photo" format.
+        '-f', 'b[ext=mp4]/bv*[ext=mp4][vcodec^=avc]+ba[ext=m4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b/photo',
         '--merge-output-format', 'mp4',
         '-o', request.output ?? path.join(dir, '%(id)s.%(ext)s'),
         '--print', `after_move:%(.{${ITEM_FIELDS}})j`,

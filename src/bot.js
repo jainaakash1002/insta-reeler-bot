@@ -154,8 +154,9 @@ async function loadOrDownload(key) {
   await fs.mkdir(dir, { recursive: true });
   const media = await downloadMedia(key, dir);
   for (const item of media.items) {
-    // Facebook often serves VP9; Reddit's videos are usually H.264 already, so this only probes them
-    if (siteOf(key) !== 'instagram' && item.kind === 'video') await ensureH264(item.file);
+    // Telegram's apps play VP9 badly (silently, on iOS). Facebook often serves it; Instagram's
+    // progressive MP4 is H.264 already, so for most videos this only probes the codec.
+    if (item.kind === 'video') await ensureH264(item.file);
     item.size = (await fs.stat(item.file)).size;
   }
   await fs.writeFile(metaFile, JSON.stringify(media));

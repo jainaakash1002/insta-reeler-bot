@@ -11,7 +11,7 @@
  * FILE_CACHE=off disables the cache. Any store error or malformed value
  * counts as a miss and is never thrown: without the cache, the bot works as before.
  *
- * Entry (`fid:v1:<bot id>:<key>`, TTL FILE_CACHE_TTL_HOURS, default 72):
+ * Entry (`fid:v2:<bot id>:<key>`, TTL FILE_CACHE_TTL_HOURS, default 72):
  *   { v: 1, count, meta: { username, author, uploaderId, subreddit, title },
  *     items: [{ n, kind: 'photo'|'video', fileId, width, height, duration }] }
  * Only display names and file_ids: no post text, no Telegram user or chat ids. The caption is
@@ -110,7 +110,8 @@ function storeFailed(what, err) {
 
 // ---------- file_id cache ----------
 
-const cacheKey = (key) => `fid:v1:${botId}:${key}`;
+// v2: entries before 1 Dec 2026 hold Instagram's VP9 versions (silent on iOS), so they're skipped.
+const cacheKey = (key) => `fid:v2:${botId}:${key}`;
 
 /** A cached entry is outside input (Redis): accept only the expected shape. */
 function valid(entry) {
