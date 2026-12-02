@@ -16,6 +16,7 @@ import { cutClip, dropRepeats, ensureH264, extractFrames, ffmpegMode, grabFrameA
 import {
   cacheStats, countLookup, dropFileIds, fileIdOf, getFileIds, initFileIds, isComplete, setFileIds,
 } from './fileIds.js';
+import { countShare, topSharers } from './groupStats.js';
 import { buildPdf, embeddable, jpegInfo } from './pdf.js';
 import { downloadMedia, hasLogin, needsLogin, parseInstagramLink, requestFor, resolveShareLink } from './instagram.js';
 
@@ -600,7 +601,7 @@ function helpText(userId) {
     '• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption',
     '• 🎨 Reply to a photo with /sticker (or /sticker 😂) to make it a sticker, then ➕ to add it to your own pack',
     '',
-    '👥 In a group, make me an admin so I can see the links people send.',
+    '👥 In a group, make me an admin so I can see the links people send. /top shows who shared the most this week.',
     '',
     '⚠️ Videos up to 50 MB, photos up to 10 MB (Telegram’s limit for bots).' +
       (process.env.WEBHOOK_URL ? ' After a quiet spell, the first reply can take up to a minute while I wake up.' : ''),
@@ -1329,6 +1330,26 @@ async function cacheSize() {
   return { posts, mb: bytes / 1024 / 1024 };
 }
 
+/** /top in a group: who shared the most links this week (groupStats.js). */
+bot.command('top', async (ctx) => {
+  if (ctx.chat.type === 'private') {
+    return ctx.reply('🏆 /top works in groups: it shows who shared the most links there this week.');
+  }
+  const top = await topSharers(ctx.chat.id);
+  if (!top) return ctx.reply('Couldn’t read this week’s numbers right now. Try again in a minute.');
+  const medals = ['🥇', '🥈', '🥉'];
+  const lines = top.rows.length
+    ? top.rows.map((r, i) => `${medals[i] ?? `${i + 1}.`} ${escapeHtml(r.name)}: ${r.count} link${r.count === 1 ? '' : 's'}`)
+    : ['No links shared yet this week.'];
+  const since = new Date(`${top.week}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  await ctx.reply(
+    [`🏆 <b>Top sharers this week</b> (since Mon ${since})`, '', ...lines, '', `Total: ${top.total}`].join('\n') +
+      (top.persistent ? '' : '\n<i>Counts reset when I go to sleep.</i>'),
+    { parse_mode: 'HTML' },
+  );
+  await deleteCommand(ctx);
+});
+
 bot.command('stats', async (ctx) => {
   if (!isOwner(ctx.from?.id)) return ctx.reply(OWNER_ONLY, { reply_parameters: { message_id: ctx.msg.message_id } });
   await ctx.replyWithChatAction('typing').catch(() => {});
@@ -1531,6 +1552,7 @@ async function sendMedia(ctx, link) {
         await archiveCopy(ctx, key, sent);
         if (complete && ctx.message) await ctx.deleteMessage().catch(() => {});
         countDownload(key, ctx.from?.id);
+        if (ctx.chat.type !== 'private') countShare(ctx.chat.id, ctx.from);
         const { hits, misses } = cacheStats();
         console.log(`[${key}] cache HIT, sent ${media.items.length} item(s) in ${((Date.now() - started) / 1000).toFixed(1)} s (${hits} hits, ${misses} misses)`);
         return;
@@ -1552,6 +1574,7 @@ async function sendMedia(ctx, link) {
     // some items couldn't be sent, it stays so the user can see what they asked for.
     if (complete && ctx.message) await ctx.deleteMessage().catch(() => {});
     countDownload(key, ctx.from?.id);
+    if (ctx.chat.type !== 'private') countShare(ctx.chat.id, ctx.from);
     console.log(`[${key}] ${cached ? 'cache PARTIAL' : 'cache MISS'}, sent ${media.items.length} item(s) to chat ${ctx.chat.id} in ${((Date.now() - started) / 1000).toFixed(1)} s${complete ? '' : ' (incomplete)'}`);
   } catch (err) {
     console.error(`[${key ?? link.share}]`, err?.stderr || err);
@@ -1930,6 +1953,7 @@ try {
     { command: 'file', description: 'Reply to a photo/video/album I sent: the originals as files' },
     { command: 'sticker', description: 'Reply to a photo: turns it into a sticker' },
     { command: 'pdf', description: 'Reply to a photo or album: one PDF of its photos' },
+    { command: 'top', description: 'In a group: who shared the most links this week' },
     { command: 'stats', description: 'Bandwidth used this month and bot activity — owner only' },
     { command: 'chatid', description: 'Show this chat’s (and topic’s) ID — owner only' },
   ]);

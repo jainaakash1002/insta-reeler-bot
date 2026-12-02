@@ -51,6 +51,7 @@ The code is split into these parts:
 - `src/reddit.js`: Reddit link parsing, share-link resolution, the login cookies (or an old API token), reading a post's media and downloading images/MP4s.
 - `src/frames.js`: `ffprobe` and `ffmpeg` (screenshots, `ensureH264`, clips, frames, stickers, image → JPEG).
 - `src/pdf.js`: the minimal PDF writer for `/pdf`.
+- `src/groupStats.js`: `/top` counts (who shared the most links per group per week), in Upstash or memory.
 - `src/fileIds.js`: the file_id cache, stored in Upstash Redis (REST API, no npm package) when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are set, else in memory.
 - `yt-dlp-plugins/`: the yt-dlp plugin.
 
@@ -183,7 +184,7 @@ Videos in stories and highlights (`needsLogin(key)`) get two buttons: **1 screen
 
 **Close buttons.** An API transformer adds a **✖️** button (`x`, `CLOSE_DATA`; anyone can tap it) to every `sendMessage` without its own `reply_markup`, except loaders (text starting with a moon phase) and the archive chat; `loader.fail` adds it to the error. Tapping it deletes the message.
 
-**Cleaning up command messages.** After `/start`, `/help`, `/chatid`, `/stats`, `/clip`, `/frame`, `/file`, `/sticker` or `/pdf` succeeds, `deleteCommand` deletes the user's command message (only when it is a text message, not a photo captioned with the command). On an error it stays.
+**Cleaning up command messages.** After `/start`, `/help`, `/chatid`, `/stats`, `/top`, `/clip`, `/frame`, `/file`, `/sticker` or `/pdf` succeeds, `deleteCommand` deletes the user's command message (only when it is a text message, not a photo captioned with the command). On an error it stays.
 
 **Cleaning up the user's link.** `deliver` returns `complete: true` when every item was sent. `sendMedia` then deletes the user's link message (bots may delete incoming messages in private chats; in groups this needs admin rights and fails silently). After a partial download or a skipped oversize item, the link message stays. After an error, the error message gets **📋 Copy link** (a `copy_text` button with the link as the user wrote it, `linkOfMessage`, ≤ 256 characters) and **✖️**, and the user's link message is deleted; without a usable link, the error just gets ✖️ and the link message stays.
 
@@ -195,7 +196,9 @@ Videos in stories and highlights (`needsLogin(key)`) get two buttons: **1 screen
 
 **Handler order matters.** grammY runs the first matching handler, and `bot.on('message:text')` takes every text message, commands included. Register every `bot.command` *above* it (a `/stats` registered below it got no reply and no error).
 
-**Command menu.** `setMyCommands` at startup lists `start`, `help`, `clip`, `frame`, `file`, `sticker`, `pdf`, `stats` and `chatid` for everyone; owner-only commands answer others with an error instead of being hidden. Keep it in step when adding a command. The short aliases `/c` (`/clip`) and `/f` (`/frame`) aren't listed separately; their menu descriptions mention them.
+**Command menu.** `setMyCommands` at startup lists `start`, `help`, `clip`, `frame`, `file`, `sticker`, `pdf`, `top`, `stats` and `chatid` for everyone; owner-only commands answer others with an error instead of being hidden. Keep it in step when adding a command. The short aliases `/c` (`/clip`) and `/f` (`/frame`) aren't listed separately; their menu descriptions mention them.
+
+**Group leaderboard (`/top`).** Open to everyone. In a group, `sendMedia` calls `countShare(chat id, from)` after each delivered link (cache hit or download; not inline, not private chats). `groupStats.js` keeps `top:v1:<chat>:<Monday UTC>` (sorted set, user id → count) and `topn:v1:<chat>` (hash, user id → display name) in Upstash via `/pipeline`, 15-day TTL, else in memory (the reply then says counts reset on sleep). `/top` replies with the week's top 10 (🥇🥈🥉) and the total, then `deleteCommand`; in a private chat it explains itself. Errors are logged once a minute and never break a download. It stores Telegram user ids and names, unlike the file_id cache.
 
 **Stats (`/stats`).** Owner only. Reads `GET https://api.render.com/v1/metrics/bandwidth-sources?resource=<RENDER_SERVICE_ID>&startTime=<1st of the month, UTC>` with `RENDER_API_KEY`: hourly MB per `trafficSource` (`total`; `nat` = the bot's own requests, i.e. Telegram uploads and site downloads; `http` = webhook answers), the same numbers as the dashboard's Outbound Bandwidth chart (checked: 2,021.9 MB = its "1.97 GB" on 26 November 2026). Shows the month against `BANDWIDTH_LIMIT_GB` (5), an estimate (used + last 7 days' daily average × days left), the last 7 days by day in `STATS_TIMEZONE`, the busiest hour, since-start counters (`countDownload` in `sendMedia`, cache size), and memory/CPU from the container's cgroup v2 files (`resourceLines`: `memory.current`/`peak`/`max`, `cpu.stat` usage ÷ uptime ÷ `cpu.max` quota; Render's free plan has no CPU/memory metrics in its API). All but the bandwidth reset when the instance sleeps. Render sets `RENDER_SERVICE_ID` in the service's environment; without the key it says how to enable it.
 

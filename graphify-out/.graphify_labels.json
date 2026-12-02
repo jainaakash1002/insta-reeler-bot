@@ -24,5 +24,6 @@
   "yt-dlp-plugins/instagram-photos/yt_dlp_plugins/extractor/instagram_photos.py#instagram_photos.py": "yt-dlp Instagram Plugin",
   "src/bot.js#/stats": "/stats (Bandwidth & Activity)",
   "src/bot.js#inline mode": "Inline Mode",
-  "src/fileIds.js#fileIds.js": "file_id Cache (Upstash)"
+  "src/fileIds.js#fileIds.js": "file_id Cache (Upstash)",
+  "src/groupStats.js#groupStats.js": "Group leaderboard (/top)"
 }
