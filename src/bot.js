@@ -18,6 +18,7 @@ import {
 } from './fileIds.js';
 import { countShare, topSharers } from './groupStats.js';
 import { countUse, DAILY_LIMIT, overLimit } from './limits.js';
+import { LANGUAGES, langOf, loadLang, setLang, translate } from './i18n.js';
 import { buildPdf, embeddable, jpegInfo } from './pdf.js';
 import { downloadMedia, hasLogin, needsLogin, parseInstagramLink, requestFor, resolveShareLink } from './instagram.js';
 
@@ -106,6 +107,22 @@ bot.api.config.use((prev, method, payload, signal) => {
     payload = { ...payload, reply_markup: closeKeyboard };
   }
   return prev(method, payload, signal);
+});
+
+// /lang (i18n.js): outgoing text, captions and button labels in the chat's language. Not the
+// archive chat; not inline messages or callback answers (no chat id: they stay English).
+const TRANSLATED = new Set(['sendMessage', 'editMessageText', 'sendPhoto', 'sendVideo', 'sendDocument', 'sendAnimation', 'sendMediaGroup', 'editMessageCaption', 'editMessageReplyMarkup', 'copyMessage']);
+bot.api.config.use((prev, method, payload, signal) => {
+  const lang = payload?.chat_id != null && String(payload.chat_id) !== ARCHIVE_CHAT_ID ? langOf(payload.chat_id) : 'en';
+  if (lang === 'en' || !TRANSLATED.has(method)) return prev(method, payload, signal);
+  const t = (text) => translate(text, lang);
+  const out = { ...payload };
+  if (out.text) out.text = t(out.text);
+  if (out.caption) out.caption = t(out.caption);
+  if (Array.isArray(out.media)) out.media = out.media.map((m) => (m?.caption ? { ...m, caption: t(m.caption) } : m));
+  const rows = out.reply_markup?.inline_keyboard;
+  if (rows) out.reply_markup = { inline_keyboard: rows.map((row) => row.map((b) => ({ ...b, text: t(b.text) }))) };
+  return prev(method, out, signal);
 });
 
 // After the computer sleeps or changes network, the open getUpdates request can sit on a
@@ -554,6 +571,12 @@ function describeError(err, key) {
 
 // ---------- handlers ----------
 
+// The chat's /lang choice, read once per chat so the transformer above can use it synchronously.
+bot.use(async (ctx, next) => {
+  if (ctx.chat) await loadLang(ctx.chat.id);
+  return next();
+});
+
 bot.use(async (ctx, next) => {
   if (ALLOWED_USERS.size === 0 || ALLOWED_USERS.has(ctx.from?.id)) return next();
   if (ctx.callbackQuery) return ctx.answerCallbackQuery({ text: 'This bot is private.' }).catch(() => {});
@@ -603,6 +626,7 @@ function helpText(userId) {
     '• 📎 Reply to a photo, video or album I sent with /file to get the originals as files (full quality)',
     '• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption',
     '• 🎨 Reply to a photo with /sticker (or /sticker 😂) to make it a sticker, then ➕ to add it to your own pack',
+    '• 🌐 /lang hi or /lang en changes my language',
     '',
     '👥 In a group, make me an admin so I can see the links people send. /top shows who shared the most this week.',
     '',
@@ -1334,6 +1358,30 @@ async function cacheSize() {
   return { posts, mb: bytes / 1024 / 1024 };
 }
 
+/** /lang [en|hi]: the bot's language in this chat (i18n.js). Without a code, buttons to pick one. */
+const LANG_DATA = /^lang:(\w+)$/;
+bot.command('lang', async (ctx) => {
+  const code = ctx.match.trim().toLowerCase();
+  if (code in LANGUAGES) {
+    await setLang(ctx.chat.id, code);
+    await ctx.reply(code === 'hi' ? '🌐 अब मैं हिन्दी में बात करूँगा।' : '🌐 I’ll speak English now.');
+    return deleteCommand(ctx);
+  }
+  const keyboard = new InlineKeyboard();
+  for (const [lang, name] of Object.entries(LANGUAGES)) keyboard.text(`${langOf(ctx.chat.id) === lang ? '✅ ' : ''}${name}`, `lang:${lang}`);
+  await ctx.reply('🌐 Choose my language for this chat:', { reply_markup: keyboard });
+  await deleteCommand(ctx);
+});
+bot.callbackQuery(LANG_DATA, async (ctx) => {
+  const code = ctx.match[1];
+  if (!(code in LANGUAGES) || !ctx.chat) return ctx.answerCallbackQuery();
+  await setLang(ctx.chat.id, code);
+  await ctx.answerCallbackQuery({ text: code === 'hi' ? 'हिन्दी ✅' : 'English ✅' });
+  await ctx.editMessageText(code === 'hi' ? '🌐 अब मैं हिन्दी में बात करूँगा।' : '🌐 I’ll speak English now.', {
+    reply_markup: { inline_keyboard: [[{ text: '✖️', callback_data: CLOSE_DATA }]] },
+  }).catch(() => {});
+});
+
 /** /top in a group: who shared the most links this week (groupStats.js). */
 bot.command('top', async (ctx) => {
   if (ctx.chat.type === 'private') {
@@ -1965,6 +2013,7 @@ try {
     { command: 'file', description: 'Reply to a photo/video/album I sent: the originals as files' },
     { command: 'sticker', description: 'Reply to a photo: turns it into a sticker' },
     { command: 'pdf', description: 'Reply to a photo or album: one PDF of its photos' },
+    { command: 'lang', description: 'Language: /lang hi (हिन्दी) or /lang en' },
     { command: 'top', description: 'In a group: who shared the most links this week' },
     { command: 'stats', description: 'Bandwidth used this month and bot activity — owner only' },
     { command: 'chatid', description: 'Show this chat’s (and topic’s) ID — owner only' },

@@ -51,6 +51,7 @@ The code is split into these parts:
 - `src/reddit.js`: Reddit link parsing, share-link resolution, the login cookies (or an old API token), reading a post's media and downloading images/MP4s.
 - `src/frames.js`: `ffprobe` and `ffmpeg` (screenshots, `ensureH264`, clips, frames, stickers, image → JPEG).
 - `src/pdf.js`: the minimal PDF writer for `/pdf`.
+- `src/i18n.js`: `/lang` (English/Hindi): the translation rules and each chat's choice.
 - `src/limits.js`: the per-user daily download limit (`DAILY_LIMIT`).
 - `src/upstash.js`: the shared Upstash `/pipeline` client for `groupStats.js` and `limits.js`.
 - `src/groupStats.js`: `/top` counts (who shared the most links per group per week), in Upstash or memory.
@@ -186,7 +187,7 @@ Videos in stories and highlights (`needsLogin(key)`) get two buttons: **1 screen
 
 **Close buttons.** An API transformer adds a **✖️** button (`x`, `CLOSE_DATA`; anyone can tap it) to every `sendMessage` without its own `reply_markup`, except loaders (text starting with a moon phase) and the archive chat; `loader.fail` adds it to the error. Tapping it deletes the message.
 
-**Cleaning up command messages.** After `/start`, `/help`, `/chatid`, `/stats`, `/top`, `/clip`, `/frame`, `/file`, `/sticker` or `/pdf` succeeds, `deleteCommand` deletes the user's command message (only when it is a text message, not a photo captioned with the command). On an error it stays.
+**Cleaning up command messages.** After `/start`, `/help`, `/chatid`, `/stats`, `/top`, `/lang`, `/clip`, `/frame`, `/file`, `/sticker` or `/pdf` succeeds, `deleteCommand` deletes the user's command message (only when it is a text message, not a photo captioned with the command). On an error it stays.
 
 **Cleaning up the user's link.** `deliver` returns `complete: true` when every item was sent. `sendMedia` then deletes the user's link message (bots may delete incoming messages in private chats; in groups this needs admin rights and fails silently). After a partial download or a skipped oversize item, the link message stays. After an error, the error message gets **📋 Copy link** (a `copy_text` button with the link as the user wrote it, `linkOfMessage`, ≤ 256 characters) and **✖️**, and the user's link message is deleted; without a usable link, the error just gets ✖️ and the link message stays.
 
@@ -198,7 +199,9 @@ Videos in stories and highlights (`needsLogin(key)`) get two buttons: **1 screen
 
 **Handler order matters.** grammY runs the first matching handler, and `bot.on('message:text')` takes every text message, commands included. Register every `bot.command` *above* it (a `/stats` registered below it got no reply and no error).
 
-**Command menu.** `setMyCommands` at startup lists `start`, `help`, `clip`, `frame`, `file`, `sticker`, `pdf`, `top`, `stats` and `chatid` for everyone; owner-only commands answer others with an error instead of being hidden. Keep it in step when adding a command. The short aliases `/c` (`/clip`) and `/f` (`/frame`) aren't listed separately; their menu descriptions mention them.
+**Command menu.** `setMyCommands` at startup lists `start`, `help`, `clip`, `frame`, `file`, `sticker`, `pdf`, `lang`, `top`, `stats` and `chatid` for everyone; owner-only commands answer others with an error instead of being hidden. Keep it in step when adding a command. The short aliases `/c` (`/clip`) and `/f` (`/frame`) aren't listed separately; their menu descriptions mention them.
+
+**Language (`/lang`).** `/lang hi` / `/lang en` (or `/lang` for buttons, `lang:<code>` callbacks) sets the language per chat (a private chat is one user; in a group everyone shares it), stored in Upstash `lang:v1:<chat id>` (no TTL) or memory. A middleware before the access check runs `loadLang(chat id)` once per chat per instance lifetime, so the API transformer can call `langOf` synchronously: it passes `text`, `caption`, album captions and inline-button labels of `sendMessage`, `editMessageText`, `sendPhoto/Video/Document/Animation`, `sendMediaGroup`, `editMessageCaption`, `editMessageReplyMarkup` and `copyMessage` through `translate` (`i18n.js`). Messages stay written in English in `bot.js`; `translate` applies `HI`, an ordered list of English phrase (string or regex) → Hindi rules, so emoji, HTML and numbers stay put. **When you change or add a user-facing English message, update its rule in `i18n.js`**, or Hindi chats see it in English. Owner-only and setup messages are left English on purpose. Not translated: the archive chat, inline-mode messages and callback answers (no chat id).
 
 **Daily limit.** `DAILY_LIMIT` (default 30, `0` = off) new downloads per user per day (`STATS_TIMEZONE` midnight), to protect the 5 GB of traffic. Users in `OWNER_USER_IDS` are exempt (with it empty, everyone is an owner, so no limit). `sendMedia` checks `overLimit` after the file_id cache (a cache hit costs no traffic and is free) and before `getMedia`, then `countUse`; over the limit it throws `code: 'DAILY_LIMIT'` (`DAILY_LIMIT_TEXT`, in `EXPECTED_FAILURES`, so no alert). Inline queries refuse over the limit and count once per new key (not when `inlinePrep` already has it). `limits.js` keeps `lim:v1:<user>:<date>` in Upstash (INCR, 2-day TTL) or memory; a store error lets the download through. `helpText` mentions the limit to non-owners. Screenshots, clips and frames don't count.
 

@@ -27,5 +27,6 @@
   "src/fileIds.js#fileIds.js": "file_id Cache (Upstash)",
   "src/groupStats.js#groupStats.js": "Group leaderboard (/top)",
   "src/limits.js#limits.js": "Daily download limit",
-  "src/upstash.js#upstash.js": "Upstash REST client"
+  "src/upstash.js#upstash.js": "Upstash REST client",
+  "src/i18n.js#i18n.js": "Language (/lang)"
 }

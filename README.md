@@ -36,11 +36,13 @@ Reply to a photo, video or album the bot sent with **`/file`** to get the origin
 
 **Inline mode:** in any chat, type `@Aj_reeler_bot <link>` and tap the result. A “⏳ Downloading…” message is sent and turns into the video or photo a few seconds later (for a post with several items, the first one). Links the bot sent recently show up at once. Turn it on once in @BotFather: `/setinline` (any placeholder text, e.g. “Paste a link”) and `/setinlinefeedback` → 100%.
 
+**Language:** **`/lang hi`** switches the bot's messages, buttons and captions to Hindi in that chat (`/lang en` switches back; `/lang` alone shows buttons). In a group the choice applies to everyone there.
+
 **Daily limit:** everyone except owners gets up to `DAILY_LIMIT` (default 30) new downloads a day, to stay within Render's 5 GB of monthly traffic. Links the bot already sent recently come from Telegram's copy and don't count. Set `DAILY_LIMIT=0` to turn it off.
 
 **Group leaderboard:** in a group, **`/top`** shows who shared the most links there this week (since Monday, UTC), top 10. Counts are kept in Upstash when it's set up, else they reset when the bot sleeps.
 
-After any command works (`/start`, `/help`, `/stats`, `/top`, `/chatid`, `/clip`, `/frame`, `/file`, `/sticker`, `/pdf`), the bot deletes your command message to keep the chat clean. Every text message from the bot has a ✖️ button that deletes it in one tap. If a download fails (e.g. an age-restricted post), the error has a 📋 Copy link button, so your link message is removed and you can still copy the link to open it elsewhere. When a post has several videos, each video's screenshot row has its own ✖️ (removes just that row), and the last ✖️ Cancel removes them all. Frames come without a caption, and clips without the times.
+After any command works (`/start`, `/help`, `/stats`, `/top`, `/lang`, `/chatid`, `/clip`, `/frame`, `/file`, `/sticker`, `/pdf`), the bot deletes your command message to keep the chat clean. Every text message from the bot has a ✖️ button that deletes it in one tap. If a download fails (e.g. an age-restricted post), the error has a 📋 Copy link button, so your link message is removed and you can still copy the link to open it elsewhere. When a post has several videos, each video's screenshot row has its own ✖️ (removes just that row), and the last ✖️ Cancel removes them all. Frames come without a caption, and clips without the times.
 
 Reply to a photo with **`/sticker`** (or `/sticker 😂` to choose the emoji) to get it as a Telegram sticker; send a PNG with a transparent background as a file to keep the transparency. **➕ Add to my pack** under the sticker adds it to your own pack (created the first time, at `t.me/addstickers/u<your id>_by_<bot>`). Open to everyone who may use the bot.
 
