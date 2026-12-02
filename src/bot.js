@@ -17,6 +17,7 @@ import {
   cacheStats, countLookup, dropFileIds, fileIdOf, getFileIds, initFileIds, isComplete, setFileIds,
 } from './fileIds.js';
 import { countShare, topSharers } from './groupStats.js';
+import { countUse, DAILY_LIMIT, overLimit } from './limits.js';
 import { buildPdf, embeddable, jpegInfo } from './pdf.js';
 import { downloadMedia, hasLogin, needsLogin, parseInstagramLink, requestFor, resolveShareLink } from './instagram.js';
 
@@ -51,6 +52,7 @@ const ARCHIVE_TOPIC_ID = Number(process.env.ARCHIVE_TOPIC_ID) || undefined;
 // itself) need the topic's id, or they land in General.
 const topicOf = (msg) => (msg?.is_topic_message ? { message_thread_id: msg.message_thread_id } : {});
 const mayUseReddit = isOwner;
+const DAILY_LIMIT_TEXT = `You’ve reached today’s limit of ${DAILY_LIMIT} downloads. It resets at midnight; links someone already downloaded still work.`;
 const OWNER_ONLY = 'This command is only for the bot’s owner.';
 const REDDIT_OWNER_ONLY = 'Reddit downloads are only available to the bot’s owner.';
 // Screenshot buttons can be limited the same way: SCREENSHOT_USER_IDS, or OWNER_USER_IDS when
@@ -440,6 +442,7 @@ function describeError(err, key) {
   }
   if (err?.code === 'NEEDS_LOGIN') return LOGIN_HELP;
   if (err?.code === 'STORIES_PAUSED') return STORIES_PAUSED; // COOKIES PAUSED
+  if (err?.code === 'DAILY_LIMIT') return DAILY_LIMIT_TEXT;
   if (err?.code === 'SHARE_LINK' && err.site === 'facebook') {
     return "I couldn't find a video behind that Facebook link. Open it in a browser and send me the link of the video it shows.";
   }
@@ -604,6 +607,7 @@ function helpText(userId) {
     '👥 In a group, make me an admin so I can see the links people send. /top shows who shared the most this week.',
     '',
     '⚠️ Videos up to 50 MB, photos up to 10 MB (Telegram’s limit for bots).' +
+      (DAILY_LIMIT && !isOwner(Number(userId)) ? ` Up to ${DAILY_LIMIT} downloads a day each.` : '') +
       (process.env.WEBHOOK_URL ? ' After a quiet spell, the first reply can take up to a minute while I wake up.' : ''),
     '',
     `Your Telegram user ID: <code>${Number(userId) || '?'}</code>`,
@@ -1563,8 +1567,12 @@ async function sendMedia(ctx, link) {
       }
     }
 
+    // Daily limit (limits.js): only new downloads count; the cache hit above is free. Owners are exempt.
+    const limited = !isOwner(ctx.from?.id);
+    if (limited && (await overLimit(ctx.from?.id))) throw Object.assign(new Error('Daily limit reached'), { code: 'DAILY_LIMIT' });
     loader.set(`Downloading from ${siteName(key)}…`);
     const media = await getMedia(key);
+    if (limited) countUse(ctx.from?.id);
     const count = media.items.length;
     loader.set(count > 1 ? `Sending ${count} items…` : `Sending the ${media.items[0]?.kind ?? 'item'}…`);
     const { complete, sent } = await deliver(ctx, key, media);
@@ -1689,7 +1697,7 @@ async function archiveCopy(ctx, key, messageIds) {
  */
 const ALERT_EVERY_MS = 10 * 60 * 1000;
 const EXPECTED_FAILURES = new Set([
-  'STORIES_PAUSED', 'NEEDS_LOGIN', 'NO_MEDIA', 'EXTERNAL_LINK', 'X_GONE', 'X_HIDDEN', 'THREADS_GONE',
+  'STORIES_PAUSED', 'DAILY_LIMIT', 'NEEDS_LOGIN', 'NO_MEDIA', 'EXTERNAL_LINK', 'X_GONE', 'X_HIDDEN', 'THREADS_GONE',
   'SNAP_GONE', 'NO_STORY', 'SPOTLIGHT_HIDDEN',
 ]);
 const lastAlert = new Map(); // site → { at, held }
@@ -1772,6 +1780,10 @@ bot.on('inline_query', async (ctx) => {
 
   // Start downloading and uploading now, while the user looks at the result: by the time they
   // tap it, the file_id is usually ready. A link pasted but never sent costs that one download.
+  if (!isOwner(ctx.from.id)) {
+    if (await overLimit(ctx.from.id)) return refuse(`Daily limit of ${DAILY_LIMIT} downloads reached`);
+    if (!inlinePrep.has(key)) countUse(ctx.from.id); // one count per new download, not per keystroke
+  }
   prepareInline(key, ctx.from.id).catch(() => {});
   await ctx
     .answerInlineQuery(

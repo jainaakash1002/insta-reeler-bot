@@ -25,5 +25,7 @@
   "src/bot.js#/stats": "/stats (Bandwidth & Activity)",
   "src/bot.js#inline mode": "Inline Mode",
   "src/fileIds.js#fileIds.js": "file_id Cache (Upstash)",
-  "src/groupStats.js#groupStats.js": "Group leaderboard (/top)"
+  "src/groupStats.js#groupStats.js": "Group leaderboard (/top)",
+  "src/limits.js#limits.js": "Daily download limit",
+  "src/upstash.js#upstash.js": "Upstash REST client"
 }

@@ -9,6 +9,8 @@
  * break a download.
  */
 
+import { upstashPipeline as upstash } from './upstash.js';
+
 const TTL_SECONDS = 15 * 24 * 3600;
 
 /** Monday (UTC) of the current week, as YYYY-MM-DD. */
@@ -19,25 +21,6 @@ export function weekStart(now = new Date()) {
 }
 
 const keys = (chatId) => ({ scores: `top:v1:${chatId}:${weekStart()}`, names: `topn:v1:${chatId}` });
-
-function upstash() {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, '');
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url?.startsWith('https://') || !token) return null;
-  return async (commands) => {
-    const res = await fetch(`${url}/pipeline`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(commands),
-      signal: AbortSignal.timeout(2000),
-    });
-    const body = await res.json().catch(() => null);
-    if (!res.ok || !Array.isArray(body)) throw new Error(`Upstash pipeline: ${res.status}`);
-    const failed = body.find((r) => r?.error);
-    if (failed) throw new Error(`Upstash: ${failed.error}`);
-    return body.map((r) => r.result);
-  };
-}
 
 const memory = new Map(); // scores key -> Map(userId -> count); names key -> Map(userId -> name)
 const mapOf = (key) => memory.get(key) ?? memory.set(key, new Map()).get(key);

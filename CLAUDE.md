@@ -51,6 +51,8 @@ The code is split into these parts:
 - `src/reddit.js`: Reddit link parsing, share-link resolution, the login cookies (or an old API token), reading a post's media and downloading images/MP4s.
 - `src/frames.js`: `ffprobe` and `ffmpeg` (screenshots, `ensureH264`, clips, frames, stickers, image → JPEG).
 - `src/pdf.js`: the minimal PDF writer for `/pdf`.
+- `src/limits.js`: the per-user daily download limit (`DAILY_LIMIT`).
+- `src/upstash.js`: the shared Upstash `/pipeline` client for `groupStats.js` and `limits.js`.
 - `src/groupStats.js`: `/top` counts (who shared the most links per group per week), in Upstash or memory.
 - `src/fileIds.js`: the file_id cache, stored in Upstash Redis (REST API, no npm package) when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are set, else in memory.
 - `yt-dlp-plugins/`: the yt-dlp plugin.
@@ -197,6 +199,8 @@ Videos in stories and highlights (`needsLogin(key)`) get two buttons: **1 screen
 **Handler order matters.** grammY runs the first matching handler, and `bot.on('message:text')` takes every text message, commands included. Register every `bot.command` *above* it (a `/stats` registered below it got no reply and no error).
 
 **Command menu.** `setMyCommands` at startup lists `start`, `help`, `clip`, `frame`, `file`, `sticker`, `pdf`, `top`, `stats` and `chatid` for everyone; owner-only commands answer others with an error instead of being hidden. Keep it in step when adding a command. The short aliases `/c` (`/clip`) and `/f` (`/frame`) aren't listed separately; their menu descriptions mention them.
+
+**Daily limit.** `DAILY_LIMIT` (default 30, `0` = off) new downloads per user per day (`STATS_TIMEZONE` midnight), to protect the 5 GB of traffic. Users in `OWNER_USER_IDS` are exempt (with it empty, everyone is an owner, so no limit). `sendMedia` checks `overLimit` after the file_id cache (a cache hit costs no traffic and is free) and before `getMedia`, then `countUse`; over the limit it throws `code: 'DAILY_LIMIT'` (`DAILY_LIMIT_TEXT`, in `EXPECTED_FAILURES`, so no alert). Inline queries refuse over the limit and count once per new key (not when `inlinePrep` already has it). `limits.js` keeps `lim:v1:<user>:<date>` in Upstash (INCR, 2-day TTL) or memory; a store error lets the download through. `helpText` mentions the limit to non-owners. Screenshots, clips and frames don't count.
 
 **Group leaderboard (`/top`).** Open to everyone. In a group, `sendMedia` calls `countShare(chat id, from)` after each delivered link (cache hit or download; not inline, not private chats). `groupStats.js` keeps `top:v1:<chat>:<Monday UTC>` (sorted set, user id → count) and `topn:v1:<chat>` (hash, user id → display name) in Upstash via `/pipeline`, 15-day TTL, else in memory (the reply then says counts reset on sleep). `/top` replies with the week's top 10 (🥇🥈🥉) and the total, then `deleteCommand`; in a private chat it explains itself. Errors are logged once a minute and never break a download. It stores Telegram user ids and names, unlike the file_id cache.
 

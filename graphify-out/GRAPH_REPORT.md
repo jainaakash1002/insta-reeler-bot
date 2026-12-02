@@ -1,10 +1,10 @@
 # Graph Report - src + yt-dlp-plugins
 
 ## Corpus Check
-- Corpus: 12 files · ~28,617 words. AST-free extraction, no token cost.
+- Corpus: 14 files · ~29,096 words. AST-free extraction, no token cost.
 
 ## Summary
-- 426 nodes · 1223 edges · 27 communities detected
+- 439 nodes · 1268 edges · 29 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 0 edges (avg confidence: 0)
 - Token cost: 0 input · 0 output
 
@@ -30,29 +30,31 @@
 - [[_COMMUNITY_ffmpeg (Frames Clips Stickers)|ffmpeg (Frames, Clips, Stickers)]]
 - [[_COMMUNITY_Group leaderboard (top)|Group leaderboard (/top)]]
 - [[_COMMUNITY_Instagram Keys & yt-dlp|Instagram, Keys & yt-dlp]]
+- [[_COMMUNITY_Daily download limit|Daily download limit]]
 - [[_COMMUNITY_PDF Writer|PDF Writer]]
 - [[_COMMUNITY_Reddit|Reddit]]
 - [[_COMMUNITY_Snapchat|Snapchat]]
 - [[_COMMUNITY_Threads|Threads]]
+- [[_COMMUNITY_Upstash REST client|Upstash REST client]]
 - [[_COMMUNITY_X (Twitter)|X (Twitter)]]
 - [[_COMMUNITY_yt-dlp Instagram Plugin|yt-dlp Instagram Plugin]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `bot` - 30 edges  (src/bot.js:L79)
-2. `sendMedia()` - 27 edges  (src/bot.js:L1526)
+1. `bot` - 30 edges  (src/bot.js:L81)
+2. `sendMedia()` - 30 edges  (src/bot.js:L1530)
 3. `parseFacebookLink()` - 21 edges  (src/facebook.js:L270)
-4. `describeError()` - 19 edges  (src/bot.js:L434)
-5. `deliver()` - 16 edges  (src/bot.js:L1603)
-6. `bot.on('message:text')` - 15 edges  (src/bot.js:L1466)
-7. `makePdf()` - 15 edges  (src/bot.js:L1155)
-8. `bot.on('inline_query')` - 14 edges  (src/bot.js:L1741)
-9. `buildCaption()` - 14 edges  (src/bot.js:L277)
-10. `sendFrames()` - 14 edges  (src/bot.js:L848)
+4. `describeError()` - 20 edges  (src/bot.js:L436)
+5. `bot.on('inline_query')` - 19 edges  (src/bot.js:L1749)
+6. `deliver()` - 16 edges  (src/bot.js:L1611)
+7. `bot.on('message:text')` - 15 edges  (src/bot.js:L1470)
+8. `makePdf()` - 15 edges  (src/bot.js:L1159)
+9. `buildCaption()` - 14 edges  (src/bot.js:L279)
+10. `sendFrames()` - 14 edges  (src/bot.js:L852)
 11. `parseSnapchatLink()` - 14 edges  (src/snapchat.js:L219)
-12. `postOfMessage()` - 13 edges  (src/bot.js:L719)
+12. `postOfMessage()` - 13 edges  (src/bot.js:L723)
 
 ## Hub Files (most connected modules)
-1. `src/bot.js` - 1120 edges
+1. `src/bot.js` - 1143 edges
 2. `src/facebook.js` - 172 edges
 3. `src/frames.js` - 172 edges
 4. `src/instagram.js` - 164 edges
@@ -61,32 +63,32 @@
 7. `src/threads.js` - 127 edges
 8. `src/fileIds.js` - 126 edges
 9. `src/x.js` - 109 edges
-10. `src/groupStats.js` - 53 edges
-11. `src/pdf.js` - 26 edges
-12. `yt-dlp-plugins/instagram-photos/yt_dlp_plugins/extractor/instagram_photos.py` - 21 edges
+10. `src/limits.js` - 61 edges
+11. `src/groupStats.js` - 49 edges
+12. `src/pdf.js` - 26 edges
 
 ## Telegram Handlers (entry points)
-- `bot.command(['start', 'help'])` (L613) -> `deleteCommand()`, `helpText()`
-- `bot.command('chatid')` (L619) -> `deleteCommand()`, `escapeHtml()`, `isOwner()`, `topicOf()`
-- `bot.command(['clip', 'c'])` (L770) -> `mayScreenshot()`, `parseTime()`, `sendClip()`, `videoIn()`
-- `bot.command(['frame', 'f'])` (L832) -> `parseTime()`, `sendFrames()`, `videoIn()`
-- `bot.command('file')` (L898) -> `isReddit()`, `mayUseReddit`, `postOfMessage()`, `sendFiles()`, `videoIn()`
-- `bot.command('sticker')` (L982) -> `imageIn()`, `sendSticker()`, `stickerEmoji()`
-- `bot.callbackQuery(STICKER_PACK_DATA)` (L1019) -> `packName()`
-- `bot.command('pdf')` (L1092) -> `makePdf()`, `ownerOfPost()`, `pdfFileName()`, `pdfPageOf()`, `postOfMessage()`, `schedulePdfAlbum()`
-- `bot.on('message:document')` (L1199) -> `takeForPdf()`
-- `bot.command('top')` (L1334) -> `deleteCommand()`, `escapeHtml()`, `topSharers()`
-- `bot.command('stats')` (L1353) -> `bandwidthLines()`, `cacheSize()`, `cacheStats()`, `deleteCommand()`, `escapeHtml()`, `formatMb()`, `isOwner()`, `resourceLines()`
-- `bot.on(['message:photo', 'message:video'])` (L1397) -> `resendMedia()`, `takeForPdf()`, `topicOf()`
-- `bot.on('message:text')` (L1466) -> `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseFacebookLink()`, `parseInstagramLink()`, `parseRedditLink()`, `parseSnapchatLink()`, `parseThreadsLink()`, `parseXLink()`, `replyUnsupportedSite()`, `sendMedia()`
-- `bot.on('inline_query')` (L1741) -> `buildCaption()`, `countLookup()`, `getFileIds()`, `inlineNote()`, `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseLink()`, `prepareInline()`, `siteName()`
-- `bot.on('chosen_inline_result')` (L1794) -> `requestFor()`, `sendInline()`
-- `bot.callbackQuery(SCREENSHOT_DATA)` (L1855) -> `isReddit()`, `mayScreenshot()`, `mayUseReddit`, `requestFor()`, `sendScreenshots()`
-- `bot.callbackQuery(DISMISS_DATA)` (L1870) -> `mayScreenshot()`
-- `bot.callbackQuery(new)` (L1878) -> `applyButtonCleanup()`, `mayScreenshot()`, `planButtonCleanup()`
-- `bot.callbackQuery(CLOSE_DATA)` (L1886) -> (inline)
-- `bot.on('callback_query:data')` (L1892) -> (inline)
-- `bot.catch()` (L1938) -> (inline)
+- `bot.command(['start', 'help'])` (L617) -> `deleteCommand()`, `helpText()`
+- `bot.command('chatid')` (L623) -> `deleteCommand()`, `escapeHtml()`, `isOwner()`, `topicOf()`
+- `bot.command(['clip', 'c'])` (L774) -> `mayScreenshot()`, `parseTime()`, `sendClip()`, `videoIn()`
+- `bot.command(['frame', 'f'])` (L836) -> `parseTime()`, `sendFrames()`, `videoIn()`
+- `bot.command('file')` (L902) -> `isReddit()`, `mayUseReddit`, `postOfMessage()`, `sendFiles()`, `videoIn()`
+- `bot.command('sticker')` (L986) -> `imageIn()`, `sendSticker()`, `stickerEmoji()`
+- `bot.callbackQuery(STICKER_PACK_DATA)` (L1023) -> `packName()`
+- `bot.command('pdf')` (L1096) -> `makePdf()`, `ownerOfPost()`, `pdfFileName()`, `pdfPageOf()`, `postOfMessage()`, `schedulePdfAlbum()`
+- `bot.on('message:document')` (L1203) -> `takeForPdf()`
+- `bot.command('top')` (L1338) -> `deleteCommand()`, `escapeHtml()`, `topSharers()`
+- `bot.command('stats')` (L1357) -> `bandwidthLines()`, `cacheSize()`, `cacheStats()`, `deleteCommand()`, `escapeHtml()`, `formatMb()`, `isOwner()`, `resourceLines()`
+- `bot.on(['message:photo', 'message:video'])` (L1401) -> `resendMedia()`, `takeForPdf()`, `topicOf()`
+- `bot.on('message:text')` (L1470) -> `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseFacebookLink()`, `parseInstagramLink()`, `parseRedditLink()`, `parseSnapchatLink()`, `parseThreadsLink()`, `parseXLink()`, `replyUnsupportedSite()`, `sendMedia()`
+- `bot.on('inline_query')` (L1749) -> `buildCaption()`, `countLookup()`, `countUse()`, `getFileIds()`, `inlineNote()`, `isOwner()`, `isReddit()`, `mayUseReddit`, `needsLogin()`, `overLimit()`, `parseLink()`, `prepareInline()`, `siteName()`
+- `bot.on('chosen_inline_result')` (L1806) -> `requestFor()`, `sendInline()`
+- `bot.callbackQuery(SCREENSHOT_DATA)` (L1867) -> `isReddit()`, `mayScreenshot()`, `mayUseReddit`, `requestFor()`, `sendScreenshots()`
+- `bot.callbackQuery(DISMISS_DATA)` (L1882) -> `mayScreenshot()`
+- `bot.callbackQuery(new)` (L1890) -> `applyButtonCleanup()`, `mayScreenshot()`, `planButtonCleanup()`
+- `bot.callbackQuery(CLOSE_DATA)` (L1898) -> (inline)
+- `bot.on('callback_query:data')` (L1904) -> (inline)
+- `bot.catch()` (L1950) -> (inline)
 
 ## External Dependencies (most imported)
 - `node:fs` - 6 import sites
@@ -128,8 +130,8 @@ have no Telegram dependency; site modules don't import each other; subprocesses 
 ## Communities
 
 ### Community 0 - "Bot Config & Access Control"
-Cohesion: 0.07
-Nodes (38): bot.js, bot, mayUseReddit, mayScreenshot(), node:fs, node:fs/promises, node:path, OWNER_USERS (+30 more)
+Cohesion: 0.06
+Nodes (39): bot.js, bot, mayUseReddit, isOwner(), mayScreenshot(), node:fs, node:fs/promises, node:path (+31 more)
 
 ### Community 1 - "Download Cache"
 Cohesion: 0.4
@@ -180,8 +182,8 @@ Cohesion: 0.17
 Nodes (12): sendMedia(), deliver(), bot.on('message:text'), alertFailure(), archiveCopy(), replyUnsupportedSite(), ALERT_EVERY_MS, cachedMedia() (+4 more)
 
 ### Community 13 - "Inline Mode"
-Cohesion: 0.22
-Nodes (9): bot.on('inline_query'), prepareInline(), parseLink(), sendInline(), SHARE_RESOLVERS, bot.on('chosen_inline_result'), INLINE_RESULT, inlineNote() (+1 more)
+Cohesion: 0.25
+Nodes (9): bot.on('inline_query'), prepareInline(), parseLink(), sendInline(), SHARE_RESOLVERS, bot.on('chosen_inline_result'), inlinePrep, INLINE_RESULT (+1 more)
 
 ### Community 14 - "Screenshot Buttons"
 Cohesion: 0.05
@@ -205,32 +207,40 @@ Nodes (33): frames.js, run, dropRepeats(), FFMPEG, makeSticker(), cutClip(), ens
 
 ### Community 19 - "Group leaderboard (/top)"
 Cohesion: 0.44
-Nodes (11): groupStats.js, countShare(), topSharers(), failed(), keys(), mapOf(), upstash(), weekStart() (+3 more)
+Nodes (10): groupStats.js, countShare(), topSharers(), failed(), keys(), mapOf(), weekStart(), lastErrorLog (+2 more)
 
 ### Community 20 - "Instagram, Keys & yt-dlp"
 Cohesion: 0.15
 Nodes (28): instagram.js, requestFor(), downloadMedia(), parseInstagramLink(), runYtdlp(), needsLogin(), downloadPostItems(), resolveShareLink() (+20 more)
 
-### Community 21 - "PDF Writer"
+### Community 21 - "Daily download limit"
+Cohesion: 0.42
+Nodes (11): limits.js, countUse(), DAILY_LIMIT, usedToday(), overLimit(), failed(), keyOf(), memory (+3 more)
+
+### Community 22 - "PDF Writer"
 Cohesion: 0.6
 Nodes (6): buildPdf(), pdf.js, embeddable(), jpegInfo(), A4, MARGIN
 
-### Community 22 - "Reddit"
+### Community 23 - "Reddit"
 Cohesion: 0.17
 Nodes (30): reddit.js, parseRedditLink(), downloadRedditFile(), getJson(), resolveRedditShareLink(), accessToken(), postItems(), readRedditPost() (+22 more)
 
-### Community 23 - "Snapchat"
+### Community 24 - "Snapchat"
 Cohesion: 0.15
 Nodes (30): snapchat.js, parseSnapchatLink(), readSnapchat(), resolveSnapchatShareLink(), spotlightFromProfile(), downloadFile(), downloadSnapchat(), fetchPage() (+22 more)
 
-### Community 24 - "Threads"
+### Community 25 - "Threads"
 Cohesion: 0.19
 Nodes (25): threads.js, queryPost(), downloadThreadsPost(), parseThreadsLink(), downloadFile(), resolveThreadsShareLink(), threadsError(), BROWSER_UA (+17 more)
 
-### Community 25 - "X (Twitter)"
+### Community 26 - "Upstash REST client"
+Cohesion: 1.0
+Nodes (2): upstashPipeline(), upstash.js
+
+### Community 27 - "X (Twitter)"
 Cohesion: 0.2
 Nodes (22): x.js, parseXLink(), downloadXPost(), downloadFile(), fetchPost(), resolveXShareLink(), pickUrl(), readPost() (+14 more)
 
-### Community 26 - "yt-dlp Instagram Plugin"
+### Community 28 - "yt-dlp Instagram Plugin"
 Cohesion: 0.33
 Nodes (9): instagram_photos.py, _add_photo_format(), _embedded_reels(), _InstagramStoryPhotosIE, _find_keys(), _InstagramPhotosIE, json, re (+1 more)
