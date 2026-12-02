@@ -30,5 +30,6 @@
   "src/upstash.js#upstash.js": "Upstash REST client",
   "src/i18n.js#i18n.js": "Language (/lang)",
   "src/bot.js#/cover": "Covers (/cover)",
-  "src/bot.js#/gif": "GIFs (/gif)"
+  "src/bot.js#/gif": "GIFs (/gif)",
+  "src/bot.js#/grid": "Grids (/grid)"
 }

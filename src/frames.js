@@ -322,6 +322,39 @@ async function encodeWebp(png, outFile, quality) {
 }
 
 /**
+ * Joins 2+ images into one grid (collage) JPEG: square cells, each image scaled to fill its cell
+ * and center-cropped, on white. Columns: 2 for up to 4 images, 3 for up to 9, else 4; about
+ * 1440 px wide. Errors carry `source: 'ffmpeg'`.
+ */
+export async function makeGrid(imagePaths, outFile) {
+  const n = imagePaths.length;
+  const cols = n <= 2 ? n : n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  const cell = Math.min(720, Math.floor(1440 / cols / 2) * 2);
+  const gap = 6;
+  const step = cell + gap;
+  const scaled = imagePaths
+    .map((_, i) => `[${i}:v]scale=${cell}:${cell}:force_original_aspect_ratio=increase,crop=${cell}:${cell},setsar=1,format=yuvj420p[t${i}]`)
+    .join(';');
+  const layout = imagePaths.map((_, i) => `${(i % cols) * step}_${Math.floor(i / cols) * step}`).join('|');
+  const tiles = imagePaths.map((_, i) => `[t${i}]`).join('');
+  try {
+    await run(FFMPEG, [
+      '-y',
+      '-loglevel', 'error',
+      ...imagePaths.flatMap((file) => ['-i', file]),
+      '-filter_complex', `${scaled};${tiles}xstack=inputs=${n}:layout=${layout}:fill=white`,
+      '-frames:v', '1',
+      '-q:v', '2',
+      '-update', '1',
+      outFile,
+    ]);
+    return outFile;
+  } catch (err) {
+    throw Object.assign(err, { source: 'ffmpeg' });
+  }
+}
+
+/**
  * Converts any image ffmpeg can read (PNG, WEBP, CMYK JPEG, …) to an RGB JPEG for /pdf, with
  * transparent areas made white. Errors carry `source: 'ffmpeg'`.
  */

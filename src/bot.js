@@ -12,7 +12,7 @@ import { parseRedditLink, resolveRedditShareLink } from './reddit.js';
 import { parseSnapchatLink, resolveSnapchatShareLink } from './snapchat.js';
 import { parseThreadsLink, resolveThreadsShareLink } from './threads.js';
 import { parseXLink, resolveXShareLink } from './x.js';
-import { cutClip, dropRepeats, ensureH264, extractFrames, ffmpegMode, grabFrameAt, makeSticker, toJpeg, videoDuration } from './frames.js';
+import { cutClip, dropRepeats, ensureH264, extractFrames, ffmpegMode, grabFrameAt, makeGrid, makeSticker, toJpeg, videoDuration } from './frames.js';
 import {
   cacheStats, countLookup, dropFileIds, fileIdOf, getFileIds, initFileIds, isComplete, setFileIds,
 } from './fileIds.js';
@@ -627,6 +627,7 @@ function helpText(userId) {
     '• 🖼 Reply to a video with /cover for its cover image (add “file” for full quality)',
     '• 📎 Reply to a photo, video or album I sent with /file to get the originals as files (full quality)',
     '• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption',
+    '• 🧩 Reply to an album with /grid to join its photos into one collage image',
     '• 🎨 Reply to a photo with /sticker (or /sticker 😂) to make it a sticker, then ➕ to add it to your own pack',
     '• 🌐 /lang hi or /lang en changes my language',
     '',
@@ -1338,6 +1339,51 @@ async function makePdf(ctx, pages, name, replyTo, note = '') {
 bot.on('message:document', (ctx) => {
   takeForPdf(ctx);
 });
+
+// ---------- /grid ----------
+// Reply to any item of an album the bot sent (a downloaded carousel, or photos it sent back)
+// with "/grid" to get its photos joined into one collage image (makeGrid). "file" sends it
+// uncompressed. Uses the album memory of /pdf (sentAlbums). Open to everyone who may use the bot.
+const GRID_USAGE = 'Reply to an album I sent (e.g. a carousel) with <code>/grid</code> to join its photos into one image. Add <code>file</code> to get it uncompressed.';
+
+bot.command('grid', (ctx) => {
+  const replyOptions = { reply_parameters: { message_id: ctx.msg.message_id } };
+  const target = ctx.msg.reply_to_message;
+  const arg = ctx.match.trim().toLowerCase();
+  if (!target?.media_group_id || (arg && arg !== 'file')) return ctx.reply(GRID_USAGE, { ...replyOptions, parse_mode: 'HTML' });
+  const pages = sentAlbums.get(`${ctx.chat.id}:g${target.media_group_id}`);
+  if (!pages) return ctx.reply("I don't remember that album any more. Send me the link (or the photos) again, then reply /grid to the new one.", replyOptions);
+  if (pages.length < 2) return ctx.reply('That album has only one photo, so there’s nothing to join.', replyOptions);
+  sendGrid(ctx, target, pages, arg === 'file').catch((err) => console.error('[grid] failed:', err));
+});
+
+async function sendGrid(ctx, target, pages, asFile) {
+  const sorted = [...pages].sort((a, b) => a.order - b.order).filter((page) => page.size <= TELEGRAM_DOWNLOAD_LIMIT);
+  const loader = await startLoader(ctx, `Joining ${sorted.length} photos…`, { replyTo: target.message_id, action: asFile ? 'upload_document' : 'upload_photo' });
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'insta-reel-bot-grid-'));
+  try {
+    if (sorted.length < 2) throw clipError('Those photos are over 20 MB, the most a bot can download from Telegram.');
+    const files = [];
+    for (const [i, page] of sorted.entries()) {
+      const file = path.join(workDir, `photo-${String(i + 1).padStart(2, '0')}`);
+      await downloadFromTelegram(page.fileId, file);
+      files.push(file);
+    }
+    const out = await makeGrid(files, path.join(workDir, 'grid.jpg'));
+    loader.set('Sending the grid…');
+    const replyOptions = { reply_parameters: { message_id: target.message_id, allow_sending_without_reply: true } };
+    if (asFile) await ctx.replyWithDocument(new InputFile(out, 'grid.jpg'), replyOptions);
+    else await ctx.replyWithPhoto(new InputFile(out), replyOptions);
+    await loader.done();
+    await deleteCommand(ctx);
+    console.log(`[grid] sent ${files.length} photos as one to chat ${ctx.chat.id}`);
+  } catch (err) {
+    console.error('[grid]', err?.stderr || err);
+    await loader.fail(`❌ ${err.clipMessage ?? (err?.source === 'ffmpeg' ? "Couldn't join those photos. Try again." : describeError(err, ''))}`);
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true });
+  }
+}
 
 // ---------- /stats ----------
 // Owner only. Render's outbound bandwidth (the free plan's 5 GB/month limit) from Render's
@@ -2125,6 +2171,7 @@ try {
     { command: 'cover', description: 'Reply to a video: its cover image at full size' },
     { command: 'file', description: 'Reply to a photo/video/album I sent: the originals as files' },
     { command: 'sticker', description: 'Reply to a photo: turns it into a sticker' },
+    { command: 'grid', description: 'Reply to an album: all its photos in one collage image' },
     { command: 'pdf', description: 'Reply to a photo or album: one PDF of its photos' },
     { command: 'lang', description: 'Language: /lang hi (हिन्दी) or /lang en' },
     { command: 'top', description: 'In a group: who shared the most links this week' },
