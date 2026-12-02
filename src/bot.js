@@ -136,6 +136,8 @@ function getMedia(key) {
   return inFlight.get(key);
 }
 
+const INSTAGRAM_CONVERT_MAX_SECONDS = Number(process.env.INSTAGRAM_CONVERT_MAX_SECONDS) || 180;
+
 async function loadOrDownload(key) {
   const dir = path.join(CACHE_DIR, key);
   const metaFile = path.join(dir, 'meta.json');
@@ -154,9 +156,15 @@ async function loadOrDownload(key) {
   await fs.mkdir(dir, { recursive: true });
   const media = await downloadMedia(key, dir);
   for (const item of media.items) {
-    // Telegram's apps play VP9 badly (silently, on iOS). Facebook often serves it; Instagram's
-    // progressive MP4 is H.264 already, so for most videos this only probes the codec.
-    if (item.kind === 'video') await ensureH264(item.file);
+    if (item.kind === 'video' && item.format) console.log(`[${key}] format: ${item.format}`);
+    // VP9 (Facebook often; Instagram always from Render, as DASH) plays silent or not inline in
+    // Telegram, so convert to H.264. Instagram's DASH is capped at 720p (instagram.js) and converted
+    // with the fastest preset, and only up to INSTAGRAM_CONVERT_MAX_SECONDS: 1080p on 0.1 CPU took
+    // minutes and held up every screenshot (1 Dec 2026).
+    if (item.kind === 'video') {
+      if (siteOf(key) !== 'instagram') await ensureH264(item.file);
+      else if (!(item.duration > INSTAGRAM_CONVERT_MAX_SECONDS)) await ensureH264(item.file, { fast: true });
+    }
     item.size = (await fs.stat(item.file)).size;
   }
   await fs.writeFile(metaFile, JSON.stringify(media));

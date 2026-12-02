@@ -1,23 +1,23 @@
 {
   "src/bot.js": {
-    "hash": "68ba6f2f7913fc6b8d6be63ecd35f709",
-    "lines": 2009
+    "hash": "84c1c730b5de4f71db979b668e31cc26",
+    "lines": 2017
   },
   "src/facebook.js": {
     "hash": "e696da1292f2d2f4bcaaf611a1c5717e",
     "lines": 329
   },
   "src/fileIds.js": {
-    "hash": "ee79bf571833a66a89860e1f533c699e",
+    "hash": "c6528a2540000470e0836c8d3ac6377c",
     "lines": 195
   },
   "src/frames.js": {
-    "hash": "19e59bb00c8fb8dd8b823751d5b86b2a",
+    "hash": "2166b6e4f1de4da243e7d5f4380adec3",
     "lines": 346
   },
   "src/instagram.js": {
-    "hash": "a367e954dbb360cf87928fdafbe68aac",
-    "lines": 440
+    "hash": "2a9cb45368b9314eb8153341b29fcfaa",
+    "lines": 441
   },
   "src/pdf.js": {
     "hash": "7bc1c1f596966be67b8bfdb3cd355aae",

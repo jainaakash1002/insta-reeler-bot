@@ -195,7 +195,7 @@ async function videoCodec(videoPath) {
  * VP9, which Telegram's iPhone app can't play inline. On failure the original is kept
  * (a warning is logged), since an odd codec is better than no video.
  */
-export async function ensureH264(videoPath) {
+export async function ensureH264(videoPath, { fast = false } = {}) {
   const temp = `${videoPath}.h264.mp4`;
   try {
     if ((await videoCodec(videoPath)) === 'h264') return;
@@ -209,8 +209,8 @@ export async function ensureH264(videoPath) {
         '-map', '0:a:0?', // the audio, if there is any
         '-c:v', 'libx264',
         ...THREADS,
-        '-preset', 'veryfast',
-        '-crf', '23',
+        '-preset', fast ? 'ultrafast' : 'veryfast', // ultrafast: ~3x quicker, bigger file
+        '-crf', fast ? '26' : '23',
         '-pix_fmt', 'yuv420p', // the most widely playable H.264
         '-c:a', 'copy',
         '-movflags', '+faststart', // lets Telegram start playing before the whole file arrives

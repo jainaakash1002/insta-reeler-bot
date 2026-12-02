@@ -24,7 +24,7 @@ const DIGITS = /^\d+$/;
 const POST_PATHS = new Set(['p', 'reel', 'reels', 'tv']);
 
 // Fields yt-dlp prints for each downloaded item (filepath is where it was saved).
-const ITEM_FIELDS = 'filepath,id,ext,width,height,duration,description,channel,uploader,uploader_id';
+const ITEM_FIELDS = 'filepath,id,ext,width,height,duration,description,channel,uploader,uploader_id,format_id,vcodec,acodec';
 const PHOTO_EXT = /^(jpe?g|png|webp|heic)$/i;
 
 /*
@@ -391,7 +391,7 @@ async function runYtdlp(key, request, dir /* COOKIES PAUSED: , withLogin */) {
         // DASH streams are higher resolution but VP9 video + separate audio, which Telegram's apps
         // (iOS especially) play badly or silently. Then H.264 DASH, then anything (loadOrDownload
         // converts non-H.264 video). Photos: the plugin's "photo" format.
-        '-f', 'b[ext=mp4]/bv*[ext=mp4][vcodec^=avc]+ba[ext=m4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b/photo',
+        '-f', 'b[ext=mp4]/bv*[ext=mp4][vcodec^=avc]+ba[ext=m4a]/bv*[ext=mp4][height<=720]+ba[ext=m4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b/photo',
         '--merge-output-format', 'mp4',
         '-o', request.output ?? path.join(dir, '%(id)s.%(ext)s'),
         '--print', `after_move:%(.{${ITEM_FIELDS}})j`,
@@ -434,6 +434,7 @@ async function runYtdlp(key, request, dir /* COOKIES PAUSED: , withLogin */) {
       width: item.width,
       height: item.height,
       duration: item.duration,
+      format: [item.format_id, item.vcodec, item.acodec].filter(Boolean).join(' '), // for the log
     })),
   };
 }
