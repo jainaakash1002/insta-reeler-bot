@@ -24,7 +24,7 @@ const DIGITS = /^\d+$/;
 const POST_PATHS = new Set(['p', 'reel', 'reels', 'tv']);
 
 // Fields yt-dlp prints for each downloaded item (filepath is where it was saved).
-const ITEM_FIELDS = 'filepath,id,ext,width,height,duration,description,channel,uploader,uploader_id,format_id,vcodec,acodec';
+const ITEM_FIELDS = 'filepath,id,ext,width,height,duration,description,channel,uploader,uploader_id,format_id,vcodec,acodec,thumbnail';
 const PHOTO_EXT = /^(jpe?g|png|webp|heic)$/i;
 
 /*
@@ -435,6 +435,7 @@ async function runYtdlp(key, request, dir /* COOKIES PAUSED: , withLogin */) {
       height: item.height,
       duration: item.duration,
       format: [item.format_id, item.vcodec, item.acodec].filter(Boolean).join(' '), // for the log
+      cover: /^https:\/\//.test(item.thumbnail ?? '') ? item.thumbnail : undefined, // for /cover
     })),
   };
 }

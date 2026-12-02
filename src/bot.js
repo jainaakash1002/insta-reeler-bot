@@ -623,6 +623,7 @@ function helpText(userId) {
       : []),
     '• Send or forward me a photo or video: it comes back without caption or “Forwarded from”',
     '• 🖼 Reply to a video with /frame (or /f) for screenshots across it, or /frame 0:12 for the picture at that exact moment (several times work too; add “file” for full quality)',
+    '• 🖼 Reply to a video with /cover for its cover image (add “file” for full quality)',
     '• 📎 Reply to a photo, video or album I sent with /file to get the originals as files (full quality)',
     '• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption',
     '• 🎨 Reply to a photo with /sticker (or /sticker 😂) to make it a sticker, then ➕ to add it to your own pack',
@@ -910,6 +911,65 @@ async function sendFrames(ctx, target, video, times, asFile) {
   } catch (err) {
     console.error('[frame]', err?.stderr || err);
     await loader.fail(`❌ ${err.clipMessage ?? (err?.source === 'ffmpeg' ? "Couldn't grab that frame. Try again, or try another time." : describeError(err, found?.key ?? ''))}`);
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true });
+  }
+}
+
+// ---------- /cover ----------
+// Reply to a video with "/cover" to get its cover image at full size: the post's own cover
+// (thumbnail) that yt-dlp reported for Instagram and Facebook, else the video's first frame.
+// "file" at the end sends it as a file (uncompressed). Open to everyone who may use the bot.
+const COVER_USAGE = 'Reply to a video with <code>/cover</code> to get its cover image. Add <code>file</code> to get it uncompressed.';
+const COVER_HOSTS = /(^|\.)(fbcdn\.net|cdninstagram\.com)$/;
+
+bot.command('cover', (ctx) => {
+  const target = ctx.msg.reply_to_message;
+  const video = videoIn(target);
+  const arg = ctx.match.trim().toLowerCase();
+  if (!video || (arg && arg !== 'file')) {
+    return ctx.reply(COVER_USAGE, { reply_parameters: { message_id: ctx.msg.message_id }, parse_mode: 'HTML' });
+  }
+  sendCover(ctx, target, video, arg === 'file').catch((err) => console.error('sendCover failed:', err));
+});
+
+/** Downloads a cover image URL (only Instagram/Facebook CDNs, image types, ≤ 10 MB) to `file`. */
+async function downloadCover(url, file) {
+  if (!COVER_HOSTS.test(new URL(url).hostname)) return false;
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok || !/^image\//.test(res.headers.get('content-type') ?? '')) return false;
+  const data = Buffer.from(await res.arrayBuffer());
+  if (!data.length || data.length > UPLOAD_LIMIT.photo) return false;
+  await fs.writeFile(file, data);
+  return true;
+}
+
+async function sendCover(ctx, target, video, asFile) {
+  const replyOptions = { reply_parameters: { message_id: target.message_id, allow_sending_without_reply: true } };
+  const loader = await startLoader(ctx, 'Getting the cover…', { replyTo: target.message_id, action: asFile ? 'upload_document' : 'upload_photo' });
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'insta-reel-bot-cover-'));
+  let found = null;
+  try {
+    found = target.from?.id === ctx.me.id ? await keyOfBotVideo(target, video) : null;
+    if (found && isReddit(found.key) && !mayUseReddit(ctx.from?.id)) throw clipError(REDDIT_OWNER_ONLY);
+    const file = path.join(workDir, 'cover.jpg');
+    const cover = found ? (await getMedia(found.key)).items[found.n - 1]?.cover : undefined;
+    let got = cover ? await downloadCover(cover, file).catch(() => false) : false;
+    if (!got) {
+      // No cover image known: the first frame.
+      const { source } = await videoSource(ctx, target, video, workDir);
+      got = await grabFrameAt(source, file, 0);
+    }
+    if (!got) throw clipError("Couldn't get a cover from that video.");
+    loader.set('Sending the cover…');
+    if (asFile) await ctx.replyWithDocument(new InputFile(file, `${found?.key ?? 'video'}-cover.jpg`), replyOptions);
+    else await ctx.replyWithPhoto(new InputFile(file), replyOptions);
+    await loader.done();
+    await deleteCommand(ctx);
+    console.log(`[cover] sent ${cover && got ? 'the cover' : 'the first frame'} to chat ${ctx.chat.id}${found ? ` from ${found.key}` : ''}`);
+  } catch (err) {
+    console.error('[cover]', err?.stderr || err);
+    await loader.fail(`❌ ${err.clipMessage ?? describeError(err, found?.key ?? '')}`);
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }
@@ -2010,6 +2070,7 @@ try {
     { command: 'help', description: 'What I can download, and the limits' },
     { command: 'clip', description: 'Reply to a video: /clip (or /c) 0:05-0:15 cuts that part' },
     { command: 'frame', description: 'Reply to a video: /frame (or /f) for screenshots, /frame 0:12 for one moment' },
+    { command: 'cover', description: 'Reply to a video: its cover image at full size' },
     { command: 'file', description: 'Reply to a photo/video/album I sent: the originals as files' },
     { command: 'sticker', description: 'Reply to a photo: turns it into a sticker' },
     { command: 'pdf', description: 'Reply to a photo or album: one PDF of its photos' },

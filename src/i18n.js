@@ -44,6 +44,7 @@ const HI = [
   ['• 📎 Reply to a photo, video or album I sent with /file to get the originals as files (full quality)', '• 📎 मेरी भेजी फ़ोटो, वीडियो या एल्बम पर /file से रिप्लाई करें, ओरिजिनल फ़ाइलें मिलेंगी (पूरी क्वालिटी)'],
   ['• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption', '• 📄 फ़ोटो या एल्बम पर /pdf से रिप्लाई करें, एक PDF (A4 पेज) मिलेगी, या एल्बम के कैप्शन में /pdf लिखकर भेजें'],
   ['• 🎨 Reply to a photo with /sticker (or /sticker 😂) to make it a sticker, then ➕ to add it to your own pack', '• 🎨 फ़ोटो पर /sticker (या /sticker 😂) से रिप्लाई करें, स्टिकर बन जाएगा, फिर ➕ से अपने पैक में जोड़ें'],
+  ['• 🖼 Reply to a video with /cover for its cover image (add “file” for full quality)', '• 🖼 वीडियो पर /cover से रिप्लाई करें, उसकी कवर इमेज मिलेगी (पूरी क्वालिटी के लिए “file” लिखें)'],
   ['• 🌐 /lang hi or /lang en changes my language', '• 🌐 /lang hi या /lang en से मेरी भाषा बदलें'],
   ['👥 In a group, make me an admin so I can see the links people send. /top shows who shared the most this week.', '👥 ग्रुप में मुझे एडमिन बनाइए ताकि मैं लोगों के भेजे लिंक देख सकूँ। /top बताता है कि इस हफ़्ते सबसे ज़्यादा किसने शेयर किया।'],
   ['⚠️ Videos up to 50 MB, photos up to 10 MB (Telegram’s limit for bots).', '⚠️ वीडियो 50 MB तक, फ़ोटो 10 MB तक (बॉट के लिए Telegram की सीमा)।'],
@@ -71,6 +72,8 @@ const HI = [
   [/Grabbing (\d+) frames…/g, '$1 फ़्रेम निकाल रहा हूँ…'],
   [/Grabbing ([\d:.]+)…/g, '$1 का फ़्रेम निकाल रहा हूँ…'],
   [/Cutting ([^…\n]+)…/g, '$1 काट रहा हूँ…'],
+  ['Getting the cover…', 'कवर ला रहा हूँ…'],
+  ['Sending the cover…', 'कवर भेज रहा हूँ…'],
   ['Getting the original files…', 'ओरिजिनल फ़ाइलें ला रहा हूँ…'],
   [/Making the PDF \((\d+) pages?\)…/g, 'PDF बना रहा हूँ ($1 पेज)…'],
 
