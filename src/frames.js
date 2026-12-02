@@ -242,7 +242,7 @@ let clipQueue = Promise.resolve();
  * frame: re-encoded, because a copy (-c copy) can only start at a keyframe (often 1–2 s off).
  * Errors carry `source: 'ffmpeg'`.
  */
-export function cutClip(videoPath, outFile, start, end) {
+export function cutClip(videoPath, outFile, start, end, { gif = false } = {}) {
   const job = clipQueue.then(() =>
     run(
       FFMPEG,
@@ -253,14 +253,14 @@ export function cutClip(videoPath, outFile, start, end) {
         '-i', videoPath,
         '-t', (end - start).toFixed(3),
         '-map', '0:v:0',
-        '-map', '0:a:0?', // the audio, if there is any
+        // A GIF (Telegram animation) is a silent MP4: no audio, at most 720 px wide.
+        ...(gif ? ['-an', '-vf', "scale='min(720,iw)':-2"] : ['-map', '0:a:0?']), // the audio, if there is any
         '-c:v', 'libx264',
         ...THREADS,
         '-preset', 'veryfast',
         '-crf', '23',
         '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac',
-        '-b:a', '128k',
+        ...(gif ? [] : ['-c:a', 'aac', '-b:a', '128k']),
         '-movflags', '+faststart',
         outFile,
       ],

@@ -623,6 +623,7 @@ function helpText(userId) {
       : []),
     '• Send or forward me a photo or video: it comes back without caption or “Forwarded from”',
     '• 🖼 Reply to a video with /frame (or /f) for screenshots across it, or /frame 0:12 for the picture at that exact moment (several times work too; add “file” for full quality)',
+    '• 🎞 Reply to a video with /gif (or /gif 0:05-0:12) for a silent looping GIF, up to 15 seconds',
     '• 🖼 Reply to a video with /cover for its cover image (add “file” for full quality)',
     '• 📎 Reply to a photo, video or album I sent with /file to get the originals as files (full quality)',
     '• 📄 Reply to a photo or album with /pdf to get it as one PDF (A4 pages), or send an album with /pdf as its caption',
@@ -842,6 +843,56 @@ async function sendClip(ctx, target, video, start, end) {
   } catch (err) {
     console.error('[clip]', err?.stderr || err);
     await loader.fail(`❌ ${err.clipMessage ?? (err?.clip ? "Couldn't cut that video. Try again, or try other times." : describeError(err, found?.key ?? ''))}`);
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true });
+  }
+}
+
+// ---------- /gif ----------
+// Reply to a video with "/gif" (its first GIF_MAX_SECONDS) or "/gif 0:05-0:12" to get that part
+// as a silent, looping animation (Telegram's GIF: an MP4 without sound, sent with sendAnimation).
+// Open to everyone who may use the bot; cut by cutClip({ gif: true }), one at a time with clips.
+const GIF_MAX_SECONDS = 15;
+const GIF_USAGE =
+  `Reply to a video with <code>/gif</code> to get its first ${GIF_MAX_SECONDS} seconds as a GIF (silent, looping), ` +
+  `or <code>/gif 0:05-0:12</code> for that part (up to ${GIF_MAX_SECONDS} seconds).`;
+
+bot.command('gif', (ctx) => {
+  const replyOptions = { reply_parameters: { message_id: ctx.msg.message_id } };
+  const target = ctx.msg.reply_to_message;
+  const video = videoIn(target);
+  const arg = ctx.match.trim();
+  const range = arg ? arg.match(CLIP_RANGE) : null;
+  const start = arg ? (range ? parseTime(range[1]) : NaN) : 0;
+  const end = arg ? (range ? parseTime(range[2]) : NaN) : GIF_MAX_SECONDS;
+  if (!video || !(start >= 0 && end > start)) return ctx.reply(GIF_USAGE, { ...replyOptions, parse_mode: 'HTML' });
+  if (end - start > GIF_MAX_SECONDS) return ctx.reply(`A GIF can be at most ${GIF_MAX_SECONDS} seconds.`, replyOptions);
+  sendGif(ctx, target, video, start, end).catch((err) => console.error('sendGif failed:', err));
+});
+
+async function sendGif(ctx, target, video, start, end) {
+  const replyOptions = { reply_parameters: { message_id: target.message_id, allow_sending_without_reply: true } };
+  const loader = await startLoader(ctx, 'Making the GIF…', { replyTo: target.message_id });
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'insta-reel-bot-gif-'));
+  let found = null;
+  try {
+    const got = await videoSource(ctx, target, video, workDir);
+    found = got.found;
+    const length = await videoDuration(got.source);
+    if (!(start < length)) throw clipError(`That video is only ${formatTime(length)} long.`);
+    const stop = Math.min(end, length);
+    const out = path.join(workDir, 'gif.mp4');
+    await cutClip(got.source, out, start, stop, { gif: true });
+    const size = (await fs.stat(out)).size;
+    if (size > UPLOAD_LIMIT.video) throw clipError('That GIF is over 50 MB, too big for Telegram. Try a shorter part.');
+    loader.set('Sending the GIF…');
+    await ctx.replyWithAnimation(new InputFile(out, 'gif.mp4'), replyOptions);
+    await loader.done();
+    await deleteCommand(ctx);
+    console.log(`[gif] sent ${formatTime(start)}–${formatTime(stop)} (${(size / 1024 / 1024).toFixed(1)} MB) to chat ${ctx.chat.id}${found ? ` from ${found.key}` : ''}`);
+  } catch (err) {
+    console.error('[gif]', err?.stderr || err);
+    await loader.fail(`❌ ${err.clipMessage ?? (err?.clip ? "Couldn't make a GIF from that video. Try again, or try other times." : describeError(err, found?.key ?? ''))}`);
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }
@@ -2070,6 +2121,7 @@ try {
     { command: 'help', description: 'What I can download, and the limits' },
     { command: 'clip', description: 'Reply to a video: /clip (or /c) 0:05-0:15 cuts that part' },
     { command: 'frame', description: 'Reply to a video: /frame (or /f) for screenshots, /frame 0:12 for one moment' },
+    { command: 'gif', description: 'Reply to a video: /gif or /gif 0:05-0:12 makes a GIF (≤ 15 s)' },
     { command: 'cover', description: 'Reply to a video: its cover image at full size' },
     { command: 'file', description: 'Reply to a photo/video/album I sent: the originals as files' },
     { command: 'sticker', description: 'Reply to a photo: turns it into a sticker' },
