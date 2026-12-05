@@ -26,6 +26,7 @@ const HI = [
   ['❌ Private posts, groups, profiles', '❌ प्राइवेट पोस्ट, ग्रुप, प्रोफ़ाइल'],
   ['✅ Spotlight videos, public stories, story snaps, highlights', '✅ स्पॉटलाइट वीडियो, पब्लिक स्टोरी, स्टोरी स्नैप, हाइलाइट'],
   ['❌ Spotlights that only open in the app, private snaps, friends’ stories', '❌ सिर्फ़ ऐप में खुलने वाले स्पॉटलाइट, प्राइवेट स्नैप, दोस्तों की स्टोरी'],
+  ['✅ Photos, videos and GIFs from public posts, and profile pictures (send a profile link)', '✅ पब्लिक पोस्ट की फ़ोटो, वीडियो और GIF, और प्रोफ़ाइल फ़ोटो (प्रोफ़ाइल का लिंक भेजें)'],
   ['✅ Photos, videos and GIFs from public posts', '✅ पब्लिक पोस्ट की फ़ोटो, वीडियो और GIF'],
   ['❌ Protected accounts, sensitive posts', '❌ प्रोटेक्टेड अकाउंट, सेंसिटिव पोस्ट'],
   ['✅ Photos, videos and carousels from public posts', '✅ पब्लिक पोस्ट की फ़ोटो, वीडियो और कैरोसेल'],
@@ -78,6 +79,10 @@ const HI = [
   ['Sending the grid…', 'कोलाज भेज रहा हूँ…'],
   ['Making the GIF…', 'GIF बना रहा हूँ…'],
   ['Sending the GIF…', 'GIF भेज रहा हूँ…'],
+  ['Getting the profile picture…', 'प्रोफ़ाइल फ़ोटो ला रहा हूँ…'],
+  ['Sending the profile picture…', 'प्रोफ़ाइल फ़ोटो भेज रहा हूँ…'],
+  ['That X account doesn’t exist, or it’s suspended.', 'वह X अकाउंट मौजूद नहीं है, या सस्पेंड है।'],
+  ["Couldn't get that profile picture. Try again in a minute.", 'वह प्रोफ़ाइल फ़ोटो नहीं मिल पाई। एक मिनट बाद फिर कोशिश करें।'],
   ['Getting the cover…', 'कवर ला रहा हूँ…'],
   ['Sending the cover…', 'कवर भेज रहा हूँ…'],
   ['Getting the original files…', 'ओरिजिनल फ़ाइलें ला रहा हूँ…'],
@@ -96,6 +101,7 @@ const HI = [
   [/>Open on ([^<]+)</g, '>$1 पर खोलें<'],
 
   // ---- errors and notes ----
+  ['🔇 Instagram sent this video without sound', '🔇 Instagram ने यह वीडियो बिना आवाज़ के भेजा'],
   [/You’ve reached today’s limit of (\d+) downloads\. It resets at midnight; links someone already downloaded still work\./g, 'आज की $1 डाउनलोड की सीमा पूरी हो गई। यह आधी रात को रीसेट होगी; जो लिंक पहले कोई डाउनलोड कर चुका है, वे अब भी चलेंगे।'],
   ['⏸ Stories and highlights are turned off for now. Reels, posts and carousels still work, so send one of those.', '⏸ स्टोरी और हाइलाइट अभी बंद हैं। रील, पोस्ट और कैरोसेल चल रहे हैं, उनमें से कुछ भेजिए।'],
   ['This command is only for the bot’s owner.', 'यह कमांड सिर्फ़ बॉट के मालिक के लिए है।'],

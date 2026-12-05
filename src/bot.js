@@ -11,7 +11,7 @@ import { parseFacebookLink, resolveFacebookShareLink } from './facebook.js';
 import { parseRedditLink, resolveRedditShareLink } from './reddit.js';
 import { parseSnapchatLink, resolveSnapchatShareLink } from './snapchat.js';
 import { parseThreadsLink, resolveThreadsShareLink } from './threads.js';
-import { parseXLink, resolveXShareLink } from './x.js';
+import { parseXLink, resolveXShareLink, readXProfile } from './x.js';
 import { cutClip, dropRepeats, ensureH264, extractFrames, ffmpegMode, grabFrameAt, makeGrid, makeSticker, toJpeg, videoDuration } from './frames.js';
 import {
   cacheStats, countLookup, dropFileIds, fileIdOf, getFileIds, initFileIds, isComplete, setFileIds,
@@ -293,7 +293,13 @@ const siteName = (key) =>
   ({ facebook: 'Facebook', reddit: 'Reddit', snapchat: 'Snapchat', x: 'X', threads: 'Threads' })[siteOf(key)] ?? 'Instagram';
 
 /** A short caption: the account (linking to its profile) and a link to the post or story itself. */
+/** The caption, plus a note when the site sent a video without its sound track (Instagram does this from Render for some reels). */
 function buildCaption(media, key) {
+  const caption = captionLines(media, key);
+  return media.items?.some((item) => item?.silent) ? `${caption}\n🔇 Instagram sent this video without sound` : caption;
+}
+
+function captionLines(media, key) {
   if (isThreads(key)) {
     const user = /^[\w.]{1,30}$/.test(media.username ?? '') ? media.username : null;
     const label = escapeHtml(media.author ? `${media.author} (@${user ?? '?'})` : `@${user}`);
@@ -608,7 +614,7 @@ function helpText(userId) {
     '❌ Spotlights that only open in the app, private snaps, friends’ stories',
     '',
     '✖️ <b>X (Twitter)</b>',
-    '✅ Photos, videos and GIFs from public posts',
+    '✅ Photos, videos and GIFs from public posts, and profile pictures (send a profile link)',
     '❌ Protected accounts, sensitive posts',
     '',
     '🧵 <b>Threads</b>',
@@ -1672,6 +1678,24 @@ function replyUnsupportedSite(ctx) {
   );
 }
 
+/** An X profile link: the account's full-size profile picture (readXProfile, via FxTwitter). */
+async function sendProfilePicture(ctx, user) {
+  const replyOptions = { reply_parameters: { message_id: ctx.message.message_id, allow_sending_without_reply: true } };
+  const loader = await startLoader(ctx, 'Getting the profile picture…', { replyTo: ctx.message.message_id, action: 'upload_photo' });
+  try {
+    const profile = await readXProfile(user);
+    const caption = `👤 <a href="https://x.com/${escapeHtml(profile.username)}">${escapeHtml(profile.name ? `${profile.name} (@${profile.username})` : `@${profile.username}`)}</a>`;
+    loader.set('Sending the profile picture…');
+    await ctx.replyWithPhoto(new InputFile(profile.data, `${profile.username}.${profile.ext}`), { caption, parse_mode: 'HTML', ...replyOptions });
+    await loader.done();
+    await ctx.deleteMessage().catch(() => {});
+    console.log(`[x profile ${profile.username}] sent the profile picture (${profile.data.length} bytes) to chat ${ctx.chat.id}`);
+  } catch (err) {
+    console.error(`[x profile ${user}]`, err?.message ?? err);
+    await loader.fail(`❌ ${err?.code === 'X_NO_USER' ? 'That X account doesn’t exist, or it’s suspended.' : "Couldn't get that profile picture. Try again in a minute."}`);
+  }
+}
+
 bot.on('message:text', (ctx) => {
   const text = ctx.message.text;
   const link = parseInstagramLink(text) ?? parseFacebookLink(text) ?? parseRedditLink(text) ?? parseSnapchatLink(text) ?? parseXLink(text) ?? parseThreadsLink(text);
@@ -1680,7 +1704,10 @@ bot.on('message:text', (ctx) => {
     return ctx.reply(REDDIT_OWNER_ONLY, { reply_parameters: { message_id: ctx.message.message_id } });
   }
   if (link.unsupported && link.site === 'threads') {
-    return ctx.reply('From Threads I can download posts with photos or videos. Send a link to the post (… → Copy link).');
+    return ctx.reply('From Threads I can download posts with photos or videos. Send a link to the post (… → Copy link). Profile pictures only work for X: Threads hides profiles from visitors who aren’t logged in.');
+  }
+  if (link.unsupported && link.site === 'x' && link.profile) {
+    return sendProfilePicture(ctx, link.profile).catch((err) => console.error(`[x profile ${link.profile}] failed:`, err));
   }
   if (link.unsupported && link.site === 'x') {
     return ctx.reply('From X I can download posts with photos, videos or GIFs. Send a link to the post (Share → Copy link).');
@@ -1702,7 +1729,7 @@ bot.on('message:text', (ctx) => {
   if (link.unsupported) {
     return ctx.reply(
       "I can't download from that kind of Instagram link. Send a link to a reel, post, story or highlight " +
-        '(in the app: Share → Copy link).',
+        '(in the app: Share → Copy link). Profile pictures only work for X: Instagram hides profiles from visitors who aren’t logged in.',
     );
   }
   if (link.key && needsLogin(link.key)) return ctx.reply(STORIES_PAUSED);

@@ -391,7 +391,7 @@ async function runYtdlp(key, request, dir /* COOKIES PAUSED: , withLogin */) {
         // DASH streams are higher resolution but VP9 video + separate audio, which Telegram's apps
         // (iOS especially) play badly or silently. Then H.264 DASH, then anything (loadOrDownload
         // converts non-H.264 video). Photos: the plugin's "photo" format.
-        '-f', 'b[ext=mp4]/bv*[ext=mp4][vcodec^=avc]+ba[ext=m4a]/bv*[ext=mp4][height<=720]+ba[ext=m4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b/photo',
+        '-f', 'b[ext=mp4]/bv*[ext=mp4][vcodec^=avc]+ba[ext=m4a]/bv*[ext=mp4][width<=720][height<=1280]+ba[ext=m4a]/bv*[ext=mp4][height<=720][width<=1280]+ba[ext=m4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b[acodec!=none]/bv*[ext=mp4][width<=720][height<=1280]/bv*[ext=mp4][height<=720][width<=1280]/b/photo',
         '--merge-output-format', 'mp4',
         '-o', request.output ?? path.join(dir, '%(id)s.%(ext)s'),
         '--print', `after_move:%(.{${ITEM_FIELDS}})j`,
@@ -435,6 +435,7 @@ async function runYtdlp(key, request, dir /* COOKIES PAUSED: , withLogin */) {
       height: item.height,
       duration: item.duration,
       format: [item.format_id, item.vcodec, item.acodec].filter(Boolean).join(' '), // for the log
+      silent: item.acodec === 'none' || undefined, // the site sent no sound track (see CLAUDE.md, Format choice)
       cover: /^https:\/\//.test(item.thumbnail ?? '') ? item.thumbnail : undefined, // for /cover
     })),
   };

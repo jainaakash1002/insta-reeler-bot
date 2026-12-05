@@ -161,7 +161,42 @@ export function parseXLink(text) {
   const parts = url.pathname.split('/').filter(Boolean);
   const at = parts.findIndex((part) => part === 'status' || part === 'statuses');
   const id = at >= 0 ? parts[at + 1] : null;
-  return id && POST_ID.test(id) ? { key: `x-${id}` } : UNSUPPORTED;
+  if (id && POST_ID.test(id)) return { key: `x-${id}` };
+  // A profile (x.com/<user>): its profile picture (readXProfile).
+  if (parts.length === 1 && PROFILE_USER.test(parts[0]) && !NOT_PROFILES.has(parts[0].toLowerCase())) return { ...UNSUPPORTED, profile: parts[0] };
+  return UNSUPPORTED;
+}
+
+const PROFILE_USER = /^\w{1,15}$/;
+const NOT_PROFILES = new Set(['home', 'explore', 'search', 'settings', 'notifications', 'messages', 'i', 'login', 'signup', 'compose', 'tos', 'privacy']);
+
+/**
+ * An X account's full-size profile picture, through FxTwitter's public API (api.fxtwitter.com;
+ * X's own API needs a key). Returns { name, username, data (JPEG/PNG bytes), ext }. Errors carry
+ * `source: 'x'`; an unknown account is `code: 'X_NO_USER'`. The picture only from pbs.twimg.com.
+ */
+export async function readXProfile(user) {
+  if (!PROFILE_USER.test(user)) throw Object.assign(new Error('Bad username'), { code: 'X_NO_USER', source: 'x' });
+  // FxTwitter sometimes answers a real account with a "not found" body; one retry settles it.
+  let res;
+  let body;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    res = await fetch(`https://api.fxtwitter.com/${user}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    body = await res.json().catch(() => null);
+    if (body?.user?.avatar_url || attempt === 2) break;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  const account = body?.user;
+  if (res.status === 404 || body?.code === 404) throw Object.assign(new Error(`No X user ${user}`), { code: 'X_NO_USER', source: 'x' });
+  if (!res.ok || !account?.avatar_url) throw Object.assign(new Error(`FxTwitter: HTTP ${res.status} ${JSON.stringify(body)?.slice(0, 200)}`), { source: 'x' });
+  // "…/abc_normal.jpg" is 48 px; without the suffix it's the original upload.
+  const url = new URL(account.avatar_url.replace(/_(normal|bigger|mini|200x200|400x400)(\.\w+)?$/, '$2'));
+  if (url.protocol !== 'https:' || url.hostname !== 'pbs.twimg.com') throw Object.assign(new Error(`Unexpected picture host ${url.hostname}`), { source: 'x' });
+  const pic = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const type = pic.headers.get('content-type') ?? '';
+  if (!pic.ok || !/^image\//.test(type)) throw Object.assign(new Error(`Profile picture: HTTP ${pic.status}`), { source: 'x' });
+  const data = Buffer.from(await pic.arrayBuffer());
+  return { name: account.name, username: account.screen_name ?? user, data, ext: /png/.test(type) ? 'png' : 'jpg' };
 }
 
 /** Follows a t.co link's redirects (at most 3) to an X post. Returns its key, or null. */

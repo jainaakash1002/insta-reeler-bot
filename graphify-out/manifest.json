@@ -1,7 +1,7 @@
 {
   "src/bot.js": {
-    "hash": "a6bd7cb2f3a22e7fdab60d016aca63fc",
-    "lines": 2262
+    "hash": "6b61cc3832722a91e9946ab5a5cd97e3",
+    "lines": 2289
   },
   "src/facebook.js": {
     "hash": "e696da1292f2d2f4bcaaf611a1c5717e",
@@ -20,12 +20,12 @@
     "lines": 89
   },
   "src/i18n.js": {
-    "hash": "210a4f7591aeb1d7f745e04fbd520642",
-    "lines": 199
+    "hash": "727cc78badb33b2b42c3ff03b2461f6b",
+    "lines": 205
   },
   "src/instagram.js": {
-    "hash": "80bd4602b6b21b0abd2816cd14e97e27",
-    "lines": 442
+    "hash": "b9e79a0cb2666f21f0e33e8a9af4156e",
+    "lines": 443
   },
   "src/limits.js": {
     "hash": "25399050ff45d9e3b045a89ba8df9f32",
@@ -52,8 +52,8 @@
     "lines": 26
   },
   "src/x.js": {
-    "hash": "9bb64b17ef3d5ce5daa1b36a7777d7d5",
-    "lines": 182
+    "hash": "1bc630a2941263aef6b53fcf131b8cba",
+    "lines": 217
   },
   "yt-dlp-plugins/instagram-photos/yt_dlp_plugins/extractor/instagram_photos.py": {
     "hash": "b2dc4911ddaf5c51a70afb977f34aac2",

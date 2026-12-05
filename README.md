@@ -40,6 +40,8 @@ Reply to a photo, video or album the bot sent with **`/file`** to get the origin
 
 **GIFs:** reply to a video with **`/gif`** to get its first 15 seconds as a silent, looping GIF, or **`/gif 0:05-0:12`** for that part (up to 15 seconds). Easy to forward.
 
+**Profile pictures:** send an X (Twitter) profile link, e.g. `x.com/NASA`, to get the account's full-size profile picture. Instagram and Threads hide profiles from logged-out visitors, so they aren't supported.
+
 **Covers:** reply to a video with **`/cover`** to get its cover image at full size (`/cover file` sends it uncompressed). Instagram and Facebook posts give their real cover; for other videos it's the first frame.
 
 **Language:** **`/lang hi`** switches the bot's messages, buttons and captions to Hindi in that chat (`/lang en` switches back; `/lang` alone shows buttons). In a group the choice applies to everyone there.
