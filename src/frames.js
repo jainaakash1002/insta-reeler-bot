@@ -110,10 +110,58 @@ export async function extractFrames(videoPath, outDir, count, duration) {
   }
 }
 
+/** How many keyframes the video has (reads packet flags only, no decoding), or Infinity on error. */
+async function keyframeCount(videoPath) {
+  try {
+    const { stdout } = await run(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=flags', '-of', 'csv=p=0', videoPath], {
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return stdout.split('\n').filter((flags) => flags.startsWith('K')).length;
+  } catch {
+    return Infinity;
+  }
+}
+
+/*
+ * One pass for videos with few keyframes (Snapchat's often have one, at 0 s). Seeking decodes from
+ * the keyframe before the time, so grabbing 9 frames separately decoded such a video from the start
+ * 9 times (minutes on Render's 0.1 CPU). Here ffmpeg decodes it once from the first slice's middle
+ * and the fps filter keeps one frame per slice. Returns the frames written, or [] on failure.
+ */
+async function grabFramesOnePass(videoPath, outDir, count, slice) {
+  try {
+    await run(FFMPEG, [
+      '-y',
+      '-loglevel', 'error',
+      ...THREADS,
+      '-ss', (slice / 2).toFixed(3),
+      '-i', videoPath,
+      '-vf', `fps=${(1 / slice).toFixed(6)}:round=down:eof_action=pass,scale=out_range=full`, // see grabFrame for the color range
+      '-strict', 'unofficial',
+      '-frames:v', String(count),
+      '-q:v', '2',
+      path.join(outDir, 'frame_%02d.jpg'),
+    ]);
+  } catch {
+    return [];
+  }
+  const frames = [];
+  for (let i = 0; i < count; i++) {
+    const file = path.join(outDir, `frame_${String(i + 1).padStart(2, '0')}.jpg`);
+    if (await fs.stat(file).then((stat) => stat.size > 0, () => false)) frames.push({ file, time: (i + 0.5) * slice });
+  }
+  return frames;
+}
+
 async function grabFrames(videoPath, outDir, count, duration) {
   const total = duration > 0 ? duration : await probeDuration(videoPath);
   if (!(total > 0)) throw new Error(`Could not read the duration of ${videoPath}`);
   const slice = total / count;
+
+  if (count > 1 && (await keyframeCount(videoPath)) < count) {
+    const frames = await grabFramesOnePass(videoPath, outDir, count, slice);
+    if (frames.length) return frames;
+  }
 
   const frames = await mapLimited(
     Array.from({ length: count }, (_, i) => i),

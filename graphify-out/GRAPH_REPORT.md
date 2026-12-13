@@ -1,10 +1,10 @@
 # Graph Report - src + yt-dlp-plugins
 
 ## Corpus Check
-- Corpus: 15 files · ~34,131 words. AST-free extraction, no token cost.
+- Corpus: 15 files · ~34,607 words. AST-free extraction, no token cost.
 
 ## Summary
-- 471 nodes · 1385 edges · 33 communities detected
+- 474 nodes · 1396 edges · 33 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 0 edges (avg confidence: 0)
 - Token cost: 0 input · 0 output
 
@@ -44,22 +44,22 @@
 - [[_COMMUNITY_yt-dlp Instagram Plugin|yt-dlp Instagram Plugin]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `bot` - 35 edges  (src/bot.js:L82)
-2. `sendMedia()` - 30 edges  (src/bot.js:L1762)
-3. `describeError()` - 23 edges  (src/bot.js:L459)
+1. `bot` - 35 edges  (src/bot.js:L93)
+2. `sendMedia()` - 30 edges  (src/bot.js:L1775)
+3. `describeError()` - 23 edges  (src/bot.js:L470)
 4. `parseFacebookLink()` - 21 edges  (src/facebook.js:L270)
-5. `bot.on('inline_query')` - 19 edges  (src/bot.js:L1981)
-6. `bot.on('message:text')` - 16 edges  (src/bot.js:L1699)
-7. `deliver()` - 16 edges  (src/bot.js:L1843)
-8. `makePdf()` - 15 edges  (src/bot.js:L1301)
-9. `startLoader()` - 15 edges  (src/bot.js:L221)
-10. `deleteCommand()` - 14 edges  (src/bot.js:L742)
-11. `sendCover()` - 14 edges  (src/bot.js:L1005)
-12. `sendFrames()` - 14 edges  (src/bot.js:L935)
+5. `bot.on('inline_query')` - 19 edges  (src/bot.js:L1994)
+6. `bot.on('message:text')` - 16 edges  (src/bot.js:L1712)
+7. `deliver()` - 16 edges  (src/bot.js:L1856)
+8. `makePdf()` - 15 edges  (src/bot.js:L1314)
+9. `startLoader()` - 15 edges  (src/bot.js:L232)
+10. `deleteCommand()` - 14 edges  (src/bot.js:L753)
+11. `sendCover()` - 14 edges  (src/bot.js:L1018)
+12. `sendFrames()` - 14 edges  (src/bot.js:L948)
 
 ## Hub Files (most connected modules)
-1. `src/bot.js` - 1299 edges
-2. `src/frames.js` - 183 edges
+1. `src/bot.js` - 1304 edges
+2. `src/frames.js` - 199 edges
 3. `src/facebook.js` - 172 edges
 4. `src/instagram.js` - 164 edges
 5. `src/reddit.js` - 160 edges
@@ -72,32 +72,32 @@
 12. `src/i18n.js` - 47 edges
 
 ## Telegram Handlers (entry points)
-- `bot.command(['start', 'help'])` (L650) -> `deleteCommand()`, `helpText()`
-- `bot.command('chatid')` (L656) -> `deleteCommand()`, `escapeHtml()`, `isOwner()`, `topicOf()`
-- `bot.command(['clip', 'c'])` (L807) -> `mayScreenshot()`, `parseTime()`, `sendClip()`, `videoIn()`
-- `bot.command('gif')` (L867) -> `parseTime()`, `sendGif()`, `videoIn()`
-- `bot.command(['frame', 'f'])` (L919) -> `parseTime()`, `sendFrames()`, `videoIn()`
-- `bot.command('cover')` (L984) -> `sendCover()`, `videoIn()`
-- `bot.command('file')` (L1044) -> `isReddit()`, `mayUseReddit`, `postOfMessage()`, `sendFiles()`, `videoIn()`
-- `bot.command('sticker')` (L1128) -> `imageIn()`, `sendSticker()`, `stickerEmoji()`
-- `bot.callbackQuery(STICKER_PACK_DATA)` (L1165) -> `packName()`
-- `bot.command('pdf')` (L1238) -> `makePdf()`, `ownerOfPost()`, `pdfFileName()`, `pdfPageOf()`, `postOfMessage()`, `schedulePdfAlbum()`
-- `bot.on('message:document')` (L1345) -> `takeForPdf()`
-- `bot.command('grid')` (L1355) -> `sendGrid()`
-- `bot.command('lang')` (L1526) -> `deleteCommand()`, `langOf()`, `setLang()`
-- `bot.callbackQuery(LANG_DATA)` (L1538) -> `setLang()`
-- `bot.command('top')` (L1549) -> `deleteCommand()`, `escapeHtml()`, `topSharers()`
-- `bot.command('stats')` (L1568) -> `bandwidthLines()`, `cacheSize()`, `cacheStats()`, `deleteCommand()`, `escapeHtml()`, `formatMb()`, `isOwner()`, `resourceLines()`
-- `bot.on(['message:photo', 'message:video'])` (L1612) -> `resendMedia()`, `takeForPdf()`, `topicOf()`
-- `bot.on('message:text')` (L1699) -> `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseFacebookLink()`, `parseInstagramLink()`, `parseRedditLink()`, `parseSnapchatLink()`, `parseThreadsLink()`, `parseXLink()`, `replyUnsupportedSite()`, `sendMedia()`, `sendProfilePicture()`
-- `bot.on('inline_query')` (L1981) -> `buildCaption()`, `countLookup()`, `countUse()`, `getFileIds()`, `inlineNote()`, `isOwner()`, `isReddit()`, `mayUseReddit`, `needsLogin()`, `overLimit()`, `parseLink()`, `prepareInline()`, `siteName()`
-- `bot.on('chosen_inline_result')` (L2038) -> `requestFor()`, `sendInline()`
-- `bot.callbackQuery(SCREENSHOT_DATA)` (L2099) -> `isReddit()`, `mayScreenshot()`, `mayUseReddit`, `requestFor()`, `sendScreenshots()`
-- `bot.callbackQuery(DISMISS_DATA)` (L2114) -> `mayScreenshot()`
-- `bot.callbackQuery(new)` (L2122) -> `applyButtonCleanup()`, `mayScreenshot()`, `planButtonCleanup()`
-- `bot.callbackQuery(CLOSE_DATA)` (L2130) -> (inline)
-- `bot.on('callback_query:data')` (L2136) -> (inline)
-- `bot.catch()` (L2182) -> (inline)
+- `bot.command(['start', 'help'])` (L661) -> `deleteCommand()`, `helpText()`
+- `bot.command('chatid')` (L667) -> `deleteCommand()`, `escapeHtml()`, `isOwner()`, `topicOf()`
+- `bot.command(['clip', 'c'])` (L820) -> `mayScreenshot()`, `parseTime()`, `sendClip()`, `videoIn()`
+- `bot.command('gif')` (L880) -> `parseTime()`, `sendGif()`, `videoIn()`
+- `bot.command(['frame', 'f'])` (L932) -> `parseTime()`, `sendFrames()`, `videoIn()`
+- `bot.command('cover')` (L997) -> `sendCover()`, `videoIn()`
+- `bot.command('file')` (L1057) -> `isReddit()`, `mayUseReddit`, `postOfMessage()`, `sendFiles()`, `videoIn()`
+- `bot.command('sticker')` (L1141) -> `imageIn()`, `sendSticker()`, `stickerEmoji()`
+- `bot.callbackQuery(STICKER_PACK_DATA)` (L1178) -> `packName()`
+- `bot.command('pdf')` (L1251) -> `makePdf()`, `ownerOfPost()`, `pdfFileName()`, `pdfPageOf()`, `postOfMessage()`, `schedulePdfAlbum()`
+- `bot.on('message:document')` (L1358) -> `takeForPdf()`
+- `bot.command('grid')` (L1368) -> `sendGrid()`
+- `bot.command('lang')` (L1539) -> `deleteCommand()`, `langOf()`, `setLang()`
+- `bot.callbackQuery(LANG_DATA)` (L1551) -> `setLang()`
+- `bot.command('top')` (L1562) -> `deleteCommand()`, `escapeHtml()`, `topSharers()`
+- `bot.command('stats')` (L1581) -> `bandwidthLines()`, `cacheSize()`, `cacheStats()`, `deleteCommand()`, `escapeHtml()`, `formatMb()`, `isOwner()`, `resourceLines()`
+- `bot.on(['message:photo', 'message:video'])` (L1625) -> `resendMedia()`, `takeForPdf()`, `topicOf()`
+- `bot.on('message:text')` (L1712) -> `isReddit()`, `mayUseReddit`, `needsLogin()`, `parseFacebookLink()`, `parseInstagramLink()`, `parseRedditLink()`, `parseSnapchatLink()`, `parseThreadsLink()`, `parseXLink()`, `replyUnsupportedSite()`, `sendMedia()`, `sendProfilePicture()`
+- `bot.on('inline_query')` (L1994) -> `buildCaption()`, `countLookup()`, `countUse()`, `getFileIds()`, `inlineNote()`, `isOwner()`, `isReddit()`, `mayUseReddit`, `needsLogin()`, `overLimit()`, `parseLink()`, `prepareInline()`, `siteName()`
+- `bot.on('chosen_inline_result')` (L2051) -> `requestFor()`, `sendInline()`
+- `bot.callbackQuery(SCREENSHOT_DATA)` (L2112) -> `isReddit()`, `mayScreenshot()`, `mayUseReddit`, `requestFor()`, `sendScreenshots()`
+- `bot.callbackQuery(DISMISS_DATA)` (L2127) -> `mayScreenshot()`
+- `bot.callbackQuery(new)` (L2135) -> `applyButtonCleanup()`, `mayScreenshot()`, `planButtonCleanup()`
+- `bot.callbackQuery(CLOSE_DATA)` (L2143) -> (inline)
+- `bot.on('callback_query:data')` (L2149) -> (inline)
+- `bot.catch()` (L2195) -> (inline)
 
 ## External Dependencies (most imported)
 - `node:fs` - 6 import sites
@@ -106,10 +106,10 @@
 - `node:stream` - 4 import sites
 - `node:stream/promises` - 4 import sites
 - `node:os` - 3 import sites
+- `node:util` - 3 import sites
 - `node:child_process` - 2 import sites
 - `node:crypto` - 2 import sites
 - `node:https` - 2 import sites
-- `node:util` - 2 import sites
 - `grammy` - 1 import site
 - `json` - 1 import site
 
@@ -140,7 +140,7 @@ have no Telegram dependency; site modules don't import each other; subprocesses 
 
 ### Community 0 - "Bot Config & Access Control"
 Cohesion: 0.06
-Nodes (40): bot.js, bot, mayUseReddit, isOwner(), mayScreenshot(), UPLOAD_LIMIT, node:fs, node:fs/promises (+32 more)
+Nodes (41): bot.js, bot, mayUseReddit, isOwner(), mayScreenshot(), UPLOAD_LIMIT, node:fs, node:fs/promises (+33 more)
 
 ### Community 1 - "Download Cache"
 Cohesion: 0.4
@@ -212,7 +212,7 @@ Nodes (7): bot.callbackQuery(SCREENSHOT_DATA), sendScreenshots(), bot.callbackQu
 
 ### Community 18 - "Startup & Webhook Server"
 Cohesion: 0.33
-Nodes (3): logStarted(), startWebhook(), WEBHOOK_URL
+Nodes (4): startWebhook(), logStarted(), startupCall(), WEBHOOK_URL
 
 ### Community 19 - "Facebook"
 Cohesion: 0.12
@@ -224,7 +224,7 @@ Nodes (22): fileIds.js, setFileIds(), getFileIds(), initFileIds(), cacheStats(),
 
 ### Community 21 - "ffmpeg (Frames, Clips, Stickers)"
 Cohesion: 0.14
-Nodes (34): frames.js, run, FFMPEG, cutClip(), dropRepeats(), makeSticker(), ensureH264(), videoDuration() (+26 more)
+Nodes (35): frames.js, run, FFMPEG, cutClip(), dropRepeats(), makeSticker(), ensureH264(), grabFrames() (+27 more)
 
 ### Community 22 - "Group leaderboard (/top)"
 Cohesion: 0.44

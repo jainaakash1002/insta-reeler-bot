@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { format } from 'node:util';
 import { Bot, GrammyError, InlineKeyboard, InputFile, InputMediaBuilder } from 'grammy';
 import { parseFacebookLink, resolveFacebookShareLink } from './facebook.js';
 import { parseRedditLink, resolveRedditShareLink } from './reddit.js';
@@ -28,6 +29,16 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 if (!BOT_TOKEN) {
   console.error('BOT_TOKEN is missing. Copy .env.example to .env and paste the token from @BotFather.');
   process.exit(1);
+}
+
+// grammY's network errors print the request URL, which holds the token. Every console line is
+// passed through this so the token never reaches the logs (Render keeps them).
+{
+  const hide = (text) => text.replaceAll(BOT_TOKEN, '<BOT_TOKEN>');
+  for (const level of ['log', 'info', 'warn', 'error']) {
+    const write = console[level].bind(console);
+    console[level] = (...args) => write(hide(format(...args)));
+  }
 }
 
 const idSet = (value) =>
@@ -800,7 +811,9 @@ async function videoSource(ctx, target, video, workDir) {
         : 'That video is over 20 MB, the most a bot can download from Telegram. Send me a link to it instead.',
     );
   }
-  const caption = found ? buildCaption(await getMedia(found.key), found.key) : '';
+  // The caption is a nice-to-have: when the video came from Telegram, a failed re-download (an
+  // expired story, Instagram's rate limit) must not fail the whole command.
+  const caption = found ? await getMedia(found.key).then((media) => buildCaption(media, found.key), () => '') : '';
   return { source, found, caption };
 }
 
@@ -2187,9 +2200,25 @@ await fs.mkdir(CACHE_DIR, { recursive: true });
 await pruneCache();
 setInterval(() => pruneCache().catch(console.error), 10 * 60 * 1000).unref();
 
+/*
+ * Startup calls to Telegram. A network error (ETIMEDOUT: seen from Render, worst from Singapore)
+ * used to crash the bot before it started. Retry those; anything else (e.g. a bad token) at once.
+ */
+async function startupCall(what, call, tries = 4) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (err) {
+      if (err instanceof GrammyError || attempt >= tries) throw err;
+      console.warn(`${what} failed (${err?.error?.code ?? err?.message}); trying again (${attempt}/${tries - 1})`);
+      await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
+    }
+  }
+}
+
 try {
   // The "/" menu. Everyone sees every command; owner-only ones answer others with OWNER_ONLY.
-  await bot.api.setMyCommands([
+  await startupCall('setMyCommands', () => bot.api.setMyCommands([
     { command: 'start', description: 'How to use this bot' },
     { command: 'help', description: 'What I can download, and the limits' },
     { command: 'clip', description: 'Reply to a video: /clip (or /c) 0:05-0:15 cuts that part' },
@@ -2204,13 +2233,14 @@ try {
     { command: 'top', description: 'In a group: who shared the most links this week' },
     { command: 'stats', description: 'Bandwidth used this month and bot activity — owner only' },
     { command: 'chatid', description: 'Show this chat’s (and topic’s) ID — owner only' },
-  ]);
+  ]));
 } catch (err) {
   if (err?.error_code === 401 || err?.error_code === 404) {
     console.error('Telegram rejected BOT_TOKEN. Copy the token from @BotFather again into .env.');
     process.exit(1);
   }
-  throw err;
+  // Only the "/" menu: Telegram keeps the last one, so the bot can run without it.
+  console.warn('Could not set the command menu; carrying on:', err?.message ?? err);
 }
 
 const logStarted = (me, mode) =>
@@ -2235,7 +2265,7 @@ const logStarted = (me, mode) =>
 async function startWebhook(baseUrl) {
   const hookPath = '/telegram';
   const secret = createHash('sha256').update(`webhook:${BOT_TOKEN}`).digest('hex');
-  await bot.init();
+  await startupCall('getMe', () => bot.init());
   initFileIds(bot.botInfo.id); // before any update: keys include the bot id
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST' || req.url !== hookPath) {
@@ -2265,7 +2295,7 @@ async function startWebhook(baseUrl) {
   });
   const port = Number(process.env.PORT) || 3000;
   await new Promise((resolve) => server.listen(port, resolve));
-  await bot.api.setWebhook(`${baseUrl}${hookPath}`, { secret_token: secret });
+  await startupCall('setWebhook', () => bot.api.setWebhook(`${baseUrl}${hookPath}`, { secret_token: secret }));
   const stop = () => server.close(() => process.exit(0));
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
@@ -2282,7 +2312,7 @@ if (WEBHOOK_URL) {
 } else {
   process.once('SIGINT', () => bot.stop());
   process.once('SIGTERM', () => bot.stop());
-  await bot.init();
+  await startupCall('getMe', () => bot.init());
   initFileIds(bot.botInfo.id);
   bot.start({ onStart: (me) => logStarted(me, 'polling') });
 }
