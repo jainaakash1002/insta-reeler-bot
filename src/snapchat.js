@@ -140,6 +140,77 @@ async function spotlightFromProfile(html, request) {
   return { ...profileOf(props), items };
 }
 
+/*
+ * December 2026: profile and highlight pages moved to Next.js App Router. There is no
+ * __NEXT_DATA__ any more; the data is in the React "flight" stream (self.__next_f.push([1,"…"])
+ * scripts, JSON string pieces). A profile's current story is the object
+ * "playback":{"kind":"story","sequence":{"items":[…]}}; a highlight page has one
+ * "sequence":{"items":[…]}. An item is { kind: 'video'|'image', id (the snap id), src, posterSrc }.
+ * The display name is in the profile's ld+json ProfilePage (mainEntity.name); highlight pages have none.
+ */
+function flightText(html) {
+  let text = '';
+  for (const match of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
+    try {
+      text += JSON.parse(match[1]);
+    } catch {
+      // a piece that isn't a JSON string: skip it
+    }
+  }
+  return text;
+}
+
+/** The first JSON object in `text` that starts at a "{" right after `marker`, or null. */
+function objectAfter(text, marker) {
+  const at = text.indexOf(marker);
+  if (at < 0) return null;
+  const start = at + marker.length - 1; // marker ends with "{"
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) {
+      try {
+        return JSON.parse(text.slice(start, i + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+const FLIGHT_KIND = { image: 'photo', video: 'video' };
+
+function readFlightPage(html, request) {
+  const text = flightText(html);
+  const sequence =
+    request.snapchat === 'highlight'
+      ? objectAfter(text, '"sequence":{')
+      : objectAfter(text, '"playback":{"kind":"story","sequence":{');
+  const snaps = (sequence?.items ?? []).flatMap((snap) => {
+    const kind = FLIGHT_KIND[snap?.kind];
+    return kind && typeof snap.src === 'string' ? [{ kind, url: snap.src, snapId: snap.id }] : [];
+  });
+  if (!text) throw snapError(`No data on the Snapchat page ${request.url}`);
+  let items = snaps.map(({ kind, url }, i) => ({ kind, url, id: `snap${i + 1}` }));
+  if (request.snapId) {
+    const at = snaps.findIndex((snap) => snap.snapId === request.snapId);
+    if (at < 0) throw snapError(`Snap ${request.snapId} isn't in the story anymore`, { code: 'SNAP_GONE' });
+    items = [items[at]];
+  }
+  if (items.length === 0) {
+    throw snapError(`Nothing in ${request.url}`, { code: request.snapchat === 'story' ? 'NO_STORY' : 'NO_MEDIA' });
+  }
+  const person = [...ldJson(html)].find((item) => item?.['@type'] === 'ProfilePage')?.mainEntity;
+  return { username: person?.alternateName ?? request.url.match(/\/@([\w.-]+)/)?.[1] ?? null, name: person?.name || null, items };
+}
+
 /** Reads the page for a request from requestFor. Returns { username, name, title, items }. */
 async function readSnapchat(request) {
   const html = await fetchPage(request.url);
@@ -153,7 +224,7 @@ async function readSnapchat(request) {
     };
   }
   const props = nextData(html);
-  if (!props) throw snapError(`No data on the Snapchat page ${request.url}`);
+  if (!props) return readFlightPage(html, request);
   const story = request.snapchat === 'highlight' ? props.highlight : props.story;
   let items = snapItems(story);
   if (request.snapId) {

@@ -1,10 +1,10 @@
 # Graph Report - src + yt-dlp-plugins
 
 ## Corpus Check
-- Corpus: 15 files · ~34,607 words. AST-free extraction, no token cost.
+- Corpus: 15 files · ~35,234 words. AST-free extraction, no token cost.
 
 ## Summary
-- 474 nodes · 1396 edges · 33 communities detected
+- 479 nodes · 1408 edges · 33 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 0 edges (avg confidence: 0)
 - Token cost: 0 input · 0 output
 
@@ -44,7 +44,7 @@
 - [[_COMMUNITY_yt-dlp Instagram Plugin|yt-dlp Instagram Plugin]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `bot` - 35 edges  (src/bot.js:L93)
+1. `bot` - 36 edges  (src/bot.js:L93)
 2. `sendMedia()` - 30 edges  (src/bot.js:L1775)
 3. `describeError()` - 23 edges  (src/bot.js:L470)
 4. `parseFacebookLink()` - 21 edges  (src/facebook.js:L270)
@@ -58,12 +58,12 @@
 12. `sendFrames()` - 14 edges  (src/bot.js:L948)
 
 ## Hub Files (most connected modules)
-1. `src/bot.js` - 1304 edges
+1. `src/bot.js` - 1310 edges
 2. `src/frames.js` - 199 edges
 3. `src/facebook.js` - 172 edges
-4. `src/instagram.js` - 164 edges
-5. `src/reddit.js` - 160 edges
-6. `src/snapchat.js` - 154 edges
+4. `src/snapchat.js` - 172 edges
+5. `src/instagram.js` - 164 edges
+6. `src/reddit.js` - 160 edges
 7. `src/threads.js` - 127 edges
 8. `src/fileIds.js` - 126 edges
 9. `src/x.js` - 125 edges
@@ -211,8 +211,8 @@ Cohesion: 0.05
 Nodes (7): bot.callbackQuery(SCREENSHOT_DATA), sendScreenshots(), bot.callbackQuery(new), bot.callbackQuery(DISMISS_DATA), bot.callbackQuery(CLOSE_DATA), bot.catch(), bot.on('callback_query:data')
 
 ### Community 18 - "Startup & Webhook Server"
-Cohesion: 0.33
-Nodes (4): startWebhook(), logStarted(), startupCall(), WEBHOOK_URL
+Cohesion: 0.3
+Nodes (5): startWebhook(), logStarted(), drainQueuedUpdates(), startupCall(), WEBHOOK_URL
 
 ### Community 19 - "Facebook"
 Cohesion: 0.12
@@ -251,8 +251,8 @@ Cohesion: 0.17
 Nodes (30): reddit.js, parseRedditLink(), downloadRedditFile(), getJson(), resolveRedditShareLink(), accessToken(), postItems(), readRedditPost() (+22 more)
 
 ### Community 28 - "Snapchat"
-Cohesion: 0.15
-Nodes (30): snapchat.js, parseSnapchatLink(), readSnapchat(), resolveSnapchatShareLink(), spotlightFromProfile(), downloadFile(), downloadSnapchat(), fetchPage() (+22 more)
+Cohesion: 0.14
+Nodes (34): snapchat.js, parseSnapchatLink(), readSnapchat(), resolveSnapchatShareLink(), snapError(), spotlightFromProfile(), downloadFile(), downloadSnapchat() (+26 more)
 
 ### Community 29 - "Threads"
 Cohesion: 0.19

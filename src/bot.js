@@ -2262,6 +2262,38 @@ const logStarted = (me, mode) =>
  * Without WEBHOOK_URL the bot long-polls as before. Polling (npm start) removes the webhook,
  * so after running it locally, restart the hosted bot to set the webhook again.
  */
+/*
+ * Render's free plan answers the request that wakes a sleeping service with 429 instead of holding
+ * it during the ~80 s start-up. Telegram counts that as a failure and retries later with a growing
+ * delay, so messages sent while the bot slept waited minutes, overnight hours (December 2026).
+ * So at start-up, before setting the webhook again, the queued updates are fetched directly:
+ * deleteWebhook (keeping the queue), getUpdates until it's empty, confirm them with the next
+ * offset, and handle each one like a webhook update. Errors only cost the shortcut: Telegram still
+ * has the updates and sends them once the webhook is set.
+ */
+async function drainQueuedUpdates() {
+  try {
+    const { pending_update_count: pending } = await bot.api.getWebhookInfo();
+    if (!pending) return;
+    await bot.api.deleteWebhook({ drop_pending_updates: false });
+    let offset;
+    let handled = 0;
+    for (let round = 0; round < 20; round++) {
+      const updates = await bot.api.getUpdates({ offset, timeout: 0, limit: 100 });
+      if (updates.length === 0) break;
+      offset = updates.at(-1).update_id + 1;
+      for (const update of updates) {
+        handled++;
+        bot.handleUpdate(update).catch((err) => console.error('Bot error:', err.error ?? err));
+      }
+    }
+    if (offset) await bot.api.getUpdates({ offset, timeout: 0, limit: 1 }); // confirms the last batch
+    console.log(`Handled ${handled} message(s) queued while the bot was asleep`);
+  } catch (err) {
+    console.warn('Could not fetch the queued updates; Telegram will resend them:', err?.message ?? err);
+  }
+}
+
 async function startWebhook(baseUrl) {
   const hookPath = '/telegram';
   const secret = createHash('sha256').update(`webhook:${BOT_TOKEN}`).digest('hex');
@@ -2295,6 +2327,7 @@ async function startWebhook(baseUrl) {
   });
   const port = Number(process.env.PORT) || 3000;
   await new Promise((resolve) => server.listen(port, resolve));
+  await drainQueuedUpdates();
   await startupCall('setWebhook', () => bot.api.setWebhook(`${baseUrl}${hookPath}`, { secret_token: secret }));
   const stop = () => server.close(() => process.exit(0));
   process.once('SIGINT', stop);

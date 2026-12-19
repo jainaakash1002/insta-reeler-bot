@@ -1,7 +1,7 @@
 {
   "src/bot.js": {
-    "hash": "d21e85084949911ddcd314c9649d1874",
-    "lines": 2319
+    "hash": "1c6fc247e7bf37d6c973293d216f201a",
+    "lines": 2352
   },
   "src/facebook.js": {
     "hash": "e696da1292f2d2f4bcaaf611a1c5717e",
@@ -40,8 +40,8 @@
     "lines": 319
   },
   "src/snapchat.js": {
-    "hash": "a987dd3a5f46d66fab3391808d9b6747",
-    "lines": 284
+    "hash": "03fd08f11a47f1a02f940dacff3b6619",
+    "lines": 355
   },
   "src/threads.js": {
     "hash": "61dfad56a747dafc0c2f7aac665785bf",
