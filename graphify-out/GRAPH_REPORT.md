@@ -1,7 +1,7 @@
 # Graph Report - src + yt-dlp-plugins
 
 ## Corpus Check
-- Corpus: 15 files · ~35,234 words. AST-free extraction, no token cost.
+- Corpus: 15 files · ~35,271 words. AST-free extraction, no token cost.
 
 ## Summary
 - 479 nodes · 1408 edges · 33 communities detected

@@ -2278,17 +2278,20 @@ async function drainQueuedUpdates() {
     await bot.api.deleteWebhook({ drop_pending_updates: false });
     let offset;
     let handled = 0;
+    let oldest = Infinity;
     for (let round = 0; round < 20; round++) {
       const updates = await bot.api.getUpdates({ offset, timeout: 0, limit: 100 });
       if (updates.length === 0) break;
       offset = updates.at(-1).update_id + 1;
       for (const update of updates) {
         handled++;
+        const date = (update.message ?? update.edited_message ?? update.callback_query?.message)?.date;
+        if (date && !update.callback_query) oldest = Math.min(oldest, date);
         bot.handleUpdate(update).catch((err) => console.error('Bot error:', err.error ?? err));
       }
     }
     if (offset) await bot.api.getUpdates({ offset, timeout: 0, limit: 1 }); // confirms the last batch
-    console.log(`Handled ${handled} message(s) queued while the bot was asleep`);
+    console.log(`Handled ${handled} message(s) queued while the bot was asleep` + (oldest < Infinity ? ` (oldest sent ${Math.round(Date.now() / 1000 - oldest)} s ago)` : ''));
   } catch (err) {
     console.warn('Could not fetch the queued updates; Telegram will resend them:', err?.message ?? err);
   }

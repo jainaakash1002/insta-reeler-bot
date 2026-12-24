@@ -1,0 +1,41 @@
+# Wakes the Render bot when Telegram has messages waiting for it.
+#
+# Render's free plan answers the request that wakes a sleeping service with 429, and Telegram then
+# retries with a growing delay (sometimes hours), so nothing wakes the bot. Every 5 minutes (GitHub
+# may run it later) this asks Telegram how many updates are pending and, only if there are some,
+# requests the service's URL, which starts it; at start-up the bot fetches the queued messages itself.
+# Costs no Render hours while nobody uses the bot.
+#
+# Needs the repository secret BOT_TOKEN (Settings → Secrets and variables → Actions).
+# Optional repository variable WAKE_URL (default https://insta-reeler-bot.onrender.com/).
+name: Wake the bot
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the service if messages are waiting
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          WAKE_URL: ${{ vars.WAKE_URL || 'https://insta-reeler-bot.onrender.com/' }}
+        run: |
+          if [ -z "$BOT_TOKEN" ]; then echo "BOT_TOKEN secret is not set"; exit 1; fi
+          pending=$(curl -s -m 20 "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo" | jq -r '.result.pending_update_count // 0')
+          echo "Pending updates: $pending"
+          if [ "$pending" -gt 0 ]; then
+            # The first request starts the service (Render may answer 429 or wait); try for ~3 minutes.
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$WAKE_URL" || true)
+              echo "Wake request $i: HTTP $code"
+              [ "$code" = 200 ] && break
+              sleep 10
+            done
+          fi
