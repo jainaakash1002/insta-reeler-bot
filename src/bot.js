@@ -2336,6 +2336,25 @@ async function startWebhook(baseUrl) {
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   logStarted(bot.botInfo, `webhook, port ${port}`);
+  keepAwake(baseUrl);
+}
+
+/**
+ * Render's free plan puts the service to sleep after 15 minutes without inbound requests, and
+ * then answers the webhook POST that should wake it with 429 (Telegram may wait hours to retry).
+ * Requesting our own public URL goes through Render's proxy, which counts as inbound traffic, so
+ * the service never goes idle. KEEP_AWAKE_MINUTES (default 10, 0 = off).
+ */
+function keepAwake(baseUrl) {
+  const minutes = Number(process.env.KEEP_AWAKE_MINUTES ?? 10);
+  if (!(minutes > 0)) return;
+  let failures = 0;
+  setInterval(() => {
+    fetch(`${baseUrl}/`, { signal: AbortSignal.timeout(30_000) }).then(
+      (res) => { failures = 0; res.body?.cancel(); },
+      (err) => { if (++failures === 3) console.warn(`Keep-awake ping failing: ${err.message}`); },
+    );
+  }, minutes * 60_000).unref();
 }
 
 const WEBHOOK_URL = process.env.WEBHOOK_URL?.trim().replace(/\/+$/, '');

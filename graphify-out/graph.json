@@ -1138,6 +1138,16 @@
       "community": 0
     },
     {
+      "id": "src_bot_keepawake",
+      "label": "keepAwake()",
+      "file_type": "code",
+      "source_file": "src/bot.js",
+      "source_location": "L2348",
+      "node_kind": "function",
+      "norm_label": "keepAwake()",
+      "community": 18
+    },
+    {
       "id": "src_bot_keyofbotvideo",
       "label": "keyOfBotVideo()",
       "file_type": "code",
@@ -2002,7 +2012,7 @@
       "label": "WEBHOOK_URL",
       "file_type": "code",
       "source_file": "src/bot.js",
-      "source_location": "L2341",
+      "source_location": "L2360",
       "node_kind": "const",
       "norm_label": "WEBHOOK_URL",
       "community": 18
@@ -6528,10 +6538,21 @@
     },
     {
       "relation": "declares",
+      "context": "function",
+      "confidence": "EXTRACTED",
+      "source_file": "src/bot.js",
+      "source_location": "L2348",
+      "weight": 1.0,
+      "source": "src_bot_js",
+      "target": "src_bot_keepawake",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "declares",
       "context": "const",
       "confidence": "EXTRACTED",
       "source_file": "src/bot.js",
-      "source_location": "L2341",
+      "source_location": "L2360",
       "weight": 1.0,
       "source": "src_bot_js",
       "target": "src_bot_webhook_url",
@@ -14015,6 +14036,17 @@
       "weight": 1.0,
       "source": "src_bot_startwebhook",
       "target": "src_bot_logstarted",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/bot.js",
+      "source_location": "L2339",
+      "weight": 1.0,
+      "source": "src_bot_startwebhook",
+      "target": "src_bot_keepawake",
       "confidence_score": 1.0
     },
     {

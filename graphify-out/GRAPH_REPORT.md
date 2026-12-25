@@ -1,10 +1,10 @@
 # Graph Report - src + yt-dlp-plugins
 
 ## Corpus Check
-- Corpus: 15 files · ~35,271 words. AST-free extraction, no token cost.
+- Corpus: 15 files · ~35,388 words. AST-free extraction, no token cost.
 
 ## Summary
-- 479 nodes · 1408 edges · 33 communities detected
+- 480 nodes · 1410 edges · 33 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 0 edges (avg confidence: 0)
 - Token cost: 0 input · 0 output
 
@@ -58,7 +58,7 @@
 12. `sendFrames()` - 14 edges  (src/bot.js:L948)
 
 ## Hub Files (most connected modules)
-1. `src/bot.js` - 1310 edges
+1. `src/bot.js` - 1314 edges
 2. `src/frames.js` - 199 edges
 3. `src/facebook.js` - 172 edges
 4. `src/snapchat.js` - 172 edges
@@ -211,8 +211,8 @@ Cohesion: 0.05
 Nodes (7): bot.callbackQuery(SCREENSHOT_DATA), sendScreenshots(), bot.callbackQuery(new), bot.callbackQuery(DISMISS_DATA), bot.callbackQuery(CLOSE_DATA), bot.catch(), bot.on('callback_query:data')
 
 ### Community 18 - "Startup & Webhook Server"
-Cohesion: 0.3
-Nodes (5): startWebhook(), logStarted(), drainQueuedUpdates(), startupCall(), WEBHOOK_URL
+Cohesion: 0.27
+Nodes (6): startWebhook(), logStarted(), drainQueuedUpdates(), keepAwake(), startupCall(), WEBHOOK_URL
 
 ### Community 19 - "Facebook"
 Cohesion: 0.12
